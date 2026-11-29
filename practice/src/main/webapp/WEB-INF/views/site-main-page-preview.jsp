@@ -107,6 +107,27 @@
             text-decoration: none;
         }
 
+        .banner-list {
+            display: grid;
+            gap: 16px;
+            width: min(1120px, calc(100% - 48px));
+            margin: 24px auto;
+        }
+
+        .banner-item {
+            display: block;
+            overflow: hidden;
+            border-radius: 10px;
+            background: #e7edf2;
+        }
+
+        .banner-item img {
+            display: block;
+            width: 100%;
+            max-height: 360px;
+            object-fit: cover;
+        }
+
         .content {
             width: min(1120px, calc(100% - 48px));
             margin: 0 auto;
@@ -185,6 +206,8 @@
             .site-nav { gap: 12px; font-size: 12px; }
             .hero { min-height: 300px; padding: 42px 22px; }
             .hero p { font-size: 15px; }
+            .banner-list { width: calc(100% - 36px); margin: 18px auto; }
+            .banner-item img { max-height: 240px; }
             .content { width: calc(100% - 36px); padding-top: 32px; }
         }
     </style>
@@ -199,6 +222,31 @@
     </nav>
 </header>
 
+<c:if test="${not empty topBanners}">
+    <section class="banner-list" aria-label="상단 배너">
+        <c:forEach items="${topBanners}" var="banner">
+            <c:choose>
+                <c:when test="${banner.linkType eq 'EXTERNAL'}">
+                    <a class="banner-item" href="<c:out value='${banner.linkTarget}'/>">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </a>
+                </c:when>
+                <c:when test="${banner.linkType eq 'INTERNAL'}">
+                    <c:url value="${banner.linkTarget}" var="bannerTargetUrl"/>
+                    <a class="banner-item" href="<c:out value='${bannerTargetUrl}'/>">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </a>
+                </c:when>
+                <c:otherwise>
+                    <div class="banner-item">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </c:forEach>
+    </section>
+</c:if>
+
 <section class="hero ${not empty settings.bannerImageUrl ? 'has-image' : ''}">
     <c:if test="${not empty settings.bannerImageUrl}">
         <img class="hero-image" src="<c:out value='${settings.bannerImageUrl}'/>" alt="">
@@ -209,6 +257,31 @@
         <a class="hero-cta" href="<c:out value='${buttonHref}'/>">자세히 보기</a>
     </div>
 </section>
+
+<c:if test="${not empty middleBanners}">
+    <section class="banner-list" aria-label="중단 배너">
+        <c:forEach items="${middleBanners}" var="banner">
+            <c:choose>
+                <c:when test="${banner.linkType eq 'EXTERNAL'}">
+                    <a class="banner-item" href="<c:out value='${banner.linkTarget}'/>">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </a>
+                </c:when>
+                <c:when test="${banner.linkType eq 'INTERNAL'}">
+                    <c:url value="${banner.linkTarget}" var="bannerTargetUrl"/>
+                    <a class="banner-item" href="<c:out value='${bannerTargetUrl}'/>">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </a>
+                </c:when>
+                <c:otherwise>
+                    <div class="banner-item">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </c:forEach>
+    </section>
+</c:if>
 
 <main class="content" id="home-content">
     <c:forEach items="${sectionOrderItems}" var="sectionId">
@@ -294,6 +367,31 @@
         </c:choose>
     </c:forEach>
 </main>
+
+<c:if test="${not empty bottomBanners}">
+    <section class="banner-list" aria-label="하단 배너">
+        <c:forEach items="${bottomBanners}" var="banner">
+            <c:choose>
+                <c:when test="${banner.linkType eq 'EXTERNAL'}">
+                    <a class="banner-item" href="<c:out value='${banner.linkTarget}'/>">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </a>
+                </c:when>
+                <c:when test="${banner.linkType eq 'INTERNAL'}">
+                    <c:url value="${banner.linkTarget}" var="bannerTargetUrl"/>
+                    <a class="banner-item" href="<c:out value='${bannerTargetUrl}'/>">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </a>
+                </c:when>
+                <c:otherwise>
+                    <div class="banner-item">
+                        <img src="<c:out value='${banner.imageUrl}'/>" alt="<c:out value='${banner.bannerName}'/>">
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </c:forEach>
+    </section>
+</c:if>
 
 <footer class="site-footer">Practice Site</footer>
 </body>

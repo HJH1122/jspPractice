@@ -471,6 +471,16 @@ public class SiteController {
         model.addAttribute("featuredPages", featuredPages);
         model.addAttribute("featuredPosts", featuredPosts);
         model.addAttribute("recentPosts", recentPosts);
+        List<SiteBanner> activeBanners = siteBannerService.getActiveBanners(siteId);
+        model.addAttribute("topBanners", activeBanners.stream()
+                .filter(banner -> "MAIN_TOP".equals(banner.getPosition()))
+                .toList());
+        model.addAttribute("middleBanners", activeBanners.stream()
+                .filter(banner -> "MAIN_MIDDLE".equals(banner.getPosition()))
+                .toList());
+        model.addAttribute("bottomBanners", activeBanners.stream()
+                .filter(banner -> "MAIN_BOTTOM".equals(banner.getPosition()))
+                .toList());
         model.addAttribute("buttonHref", resolveButtonHref(siteId, settings, request.getContextPath()));
         return "site-main-page-preview";
     }

@@ -31,6 +31,16 @@
         ORDER BY display_order, banner_id
     </select>
 
+    <select id="selectActiveBanners" resultMap="SiteBannerMap">
+        SELECT <include refid="SiteBannerColumns"/>
+        FROM cms_site_banner
+        WHERE site_id = #{siteId}
+          AND is_visible = TRUE
+          AND (start_date IS NULL OR start_date &lt;= #{today})
+          AND (end_date IS NULL OR end_date &gt;= #{today})
+        ORDER BY display_order, banner_id
+    </select>
+
     <select id="selectBanner" resultMap="SiteBannerMap">
         SELECT <include refid="SiteBannerColumns"/>
         FROM cms_site_banner

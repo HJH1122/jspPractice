@@ -26,6 +26,10 @@ public class SiteBannerService {
         return siteBannerMapper.selectBanners(siteId);
     }
 
+    public List<SiteBanner> getActiveBanners(String siteId) {
+        return siteBannerMapper.selectActiveBanners(siteId, LocalDate.now());
+    }
+
     public SiteBanner getBanner(String siteId, Long bannerId) {
         SiteBanner banner = siteBannerMapper.selectBanner(siteId, bannerId);
         if (banner == null) {
