@@ -383,7 +383,7 @@
         <div class="topbar">
             <div>
                 <h2 class="page-title">배너 관리</h2>
-                <p class="page-desc">사이트에 노출할 배너를 등록하고 노출 순서와 기간을 관리합니다.</p>
+                <p class="page-desc">사이트에 노출할 배너를 등록하고 노출 순서와 기간을 관리합니다. 설정한 기간에 따라 방문자 화면 노출이 자동으로 시작·종료됩니다.</p>
             </div>
             <div class="toolbar">
                 <a class="button" href="${mainUrl}">대시보드</a>
@@ -422,9 +422,14 @@
                 <p class="stat-note">현재 사이트에 노출</p>
             </article>
             <article class="card">
-                <p class="stat-label">숨김</p>
+                <p class="stat-label">노출 예약</p>
+                <p class="stat-value"><c:out value="${scheduledBannerCount}"/></p>
+                <p class="stat-note">시작일이 되면 자동 노출</p>
+            </article>
+            <article class="card">
+                <p class="stat-label">비노출·기간 종료</p>
                 <p class="stat-value"><c:out value="${hiddenBannerCount}"/></p>
-                <p class="stat-note">비노출 상태 배너</p>
+                <p class="stat-note">수동 숨김 또는 노출 기간 종료</p>
             </article>
         </section>
 
@@ -479,10 +484,9 @@
                             </td>
                             <td><c:out value="${banner.displayOrder}"/></td>
                             <td>
-                                <c:choose>
-                                    <c:when test="${banner.visible}"><span class="badge success">노출</span></c:when>
-                                    <c:otherwise><span class="badge warning">숨김</span></c:otherwise>
-                                </c:choose>
+                                <span class="badge ${banner.exposureStatusCssClass}">
+                                    <c:out value="${banner.exposureStatus}"/>
+                                </span>
                             </td>
                             <td>
                                 <div class="row-actions">

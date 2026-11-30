@@ -114,6 +114,28 @@ public class SiteBanner {
         this.visible = visible;
     }
 
+    public String getExposureStatus() {
+        LocalDate today = LocalDate.now();
+        if (!visible) {
+            return "숨김";
+        }
+        if (startDate != null && today.isBefore(startDate)) {
+            return "예약";
+        }
+        if (endDate != null && today.isAfter(endDate)) {
+            return "기간 종료";
+        }
+        return "노출";
+    }
+
+    public String getExposureStatusCssClass() {
+        return switch (getExposureStatus()) {
+            case "노출" -> "success";
+            case "예약" -> "warning";
+            default -> "neutral";
+        };
+    }
+
     public String getDescription() {
         return description;
     }

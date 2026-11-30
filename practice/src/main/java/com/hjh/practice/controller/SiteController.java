@@ -319,14 +319,20 @@ public class SiteController {
 
     private String renderBannerManagement(String siteId, SiteBanner bannerForm, String error, Model model) {
         CmsSite currentSite = requireSite(siteId);
-        int bannerCount = siteBannerService.countBanners(siteId);
-        int visibleBannerCount = siteBannerService.countVisibleBanners(siteId);
+        List<SiteBanner> banners = siteBannerService.getBanners(siteId);
+        long visibleBannerCount = banners.stream()
+                .filter(banner -> banner.getExposureStatus().equals("노출"))
+                .count();
+        long scheduledBannerCount = banners.stream()
+                .filter(banner -> banner.getExposureStatus().equals("예약"))
+                .count();
         model.addAttribute("sites", siteManagementService.getSites());
         model.addAttribute("currentSite", currentSite);
-        model.addAttribute("banners", siteBannerService.getBanners(siteId));
-        model.addAttribute("bannerCount", bannerCount);
+        model.addAttribute("banners", banners);
+        model.addAttribute("bannerCount", banners.size());
         model.addAttribute("visibleBannerCount", visibleBannerCount);
-        model.addAttribute("hiddenBannerCount", bannerCount - visibleBannerCount);
+        model.addAttribute("scheduledBannerCount", scheduledBannerCount);
+        model.addAttribute("hiddenBannerCount", banners.size() - visibleBannerCount - scheduledBannerCount);
         model.addAttribute("bannerForm", bannerForm);
         model.addAttribute("editingBanner", bannerForm.getBannerId() != null);
         if (error != null) {

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -61,6 +62,25 @@ class SiteBannerServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.saveBanner("site-a", form));
 
         verify(mapper, never()).insertBanner(eq("site-a"), any(SiteBanner.class));
+    }
+
+    @Test
+    void exposureStatusUsesConfiguredDatesAndManualVisibility() {
+        LocalDate today = LocalDate.now();
+        SiteBanner banner = validBanner();
+        banner.setVisible(true);
+        banner.setStartDate(today.plusDays(1));
+        assertEquals("예약", banner.getExposureStatus());
+
+        banner.setStartDate(today.minusDays(1));
+        banner.setEndDate(today.minusDays(1));
+        assertEquals("기간 종료", banner.getExposureStatus());
+
+        banner.setEndDate(today);
+        assertEquals("노출", banner.getExposureStatus());
+
+        banner.setVisible(false);
+        assertEquals("숨김", banner.getExposureStatus());
     }
 
     private SiteBanner validBanner() {
