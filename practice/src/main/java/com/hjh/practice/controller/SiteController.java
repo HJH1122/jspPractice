@@ -224,6 +224,20 @@ public class SiteController {
         return "redirect:/site/" + defaultSiteId() + "/banner";
     }
 
+    @GetMapping("/site/popup")
+    public String popupManagement() {
+        return "redirect:/site/" + defaultSiteId() + "/popup";
+    }
+
+    @GetMapping("/site/{siteId}/popup")
+    public String popupManagement(@PathVariable String siteId, Model model, HttpSession session) {
+        CmsSite currentSite = requireSite(siteId);
+        session.setAttribute("selectedSiteId", siteId);
+        model.addAttribute("sites", siteManagementService.getSites());
+        model.addAttribute("currentSite", currentSite);
+        return "site-popup";
+    }
+
     @GetMapping("/site/{siteId}/banner")
     public String bannerManagement(@PathVariable String siteId, Model model, HttpSession session) {
         requireSite(siteId);
