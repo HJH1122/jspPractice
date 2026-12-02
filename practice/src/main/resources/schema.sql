@@ -196,6 +196,26 @@ CREATE TABLE IF NOT EXISTS cms_site_banner (
 CREATE INDEX IF NOT EXISTS idx_cms_site_banner_site_order
     ON cms_site_banner (site_id, display_order, banner_id);
 
+CREATE TABLE IF NOT EXISTS cms_site_popup (
+    popup_id BIGSERIAL PRIMARY KEY,
+    site_id VARCHAR(50) NOT NULL REFERENCES cms_site(site_id) ON DELETE CASCADE,
+    title VARCHAR(200) NOT NULL,
+    image_url VARCHAR(2000) NOT NULL DEFAULT '',
+    popup_type VARCHAR(20) NOT NULL DEFAULT 'LAYER' CHECK (popup_type IN ('LAYER', 'MODAL')),
+    display_location VARCHAR(20) NOT NULL DEFAULT 'ALL' CHECK (display_location IN ('ALL', 'MAIN', 'PAGE')),
+    start_at TIMESTAMP,
+    end_at TIMESTAMP,
+    display_pc BOOLEAN NOT NULL DEFAULT TRUE,
+    display_mobile BOOLEAN NOT NULL DEFAULT TRUE,
+    is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (start_at IS NULL OR end_at IS NULL OR start_at <= end_at)
+);
+
+CREATE INDEX IF NOT EXISTS idx_cms_site_popup_site_created
+    ON cms_site_popup (site_id, created_at DESC, popup_id DESC);
+
 ALTER TABLE cms_site_menu
     ADD COLUMN IF NOT EXISTS site_id VARCHAR(50) NOT NULL DEFAULT 'default';
 

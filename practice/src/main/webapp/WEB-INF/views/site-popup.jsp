@@ -109,7 +109,10 @@
             background: linear-gradient(135deg, #e8f1fb, #f7fbff);
             color: var(--muted);
             font-size: 12px;
+            object-fit: cover;
         }
+
+        .empty-state { padding: 28px 16px; color: var(--muted); text-align: center; }
 
         .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
         .row-actions .button { height: 34px; padding: 0 12px; font-size: 13px; }
@@ -270,7 +273,7 @@
             </div>
             <div class="toolbar">
                 <a class="button" href="${mainUrl}">대시보드</a>
-                <button class="button primary" type="button">팝업 등록</button>
+                <button class="button primary" type="button" disabled>팝업 등록</button>
             </div>
         </div>
 
@@ -286,27 +289,27 @@
             </select>
         </label>
 
-        <p class="notice" role="note">화면 구성용 예시 데이터입니다. 등록·수정·삭제와 노출 설정 기능은 연결되어 있지 않습니다.</p>
+        <p class="notice" role="note">팝업 목록은 선택한 사이트의 데이터입니다. 등록·수정·삭제와 필터 기능은 아직 연결되어 있지 않습니다.</p>
 
         <section class="summary" aria-label="팝업 현황">
             <article class="card">
                 <p class="stat-label">전체 팝업</p>
-                <p class="stat-value">4</p>
+                <p class="stat-value"><c:out value="${popupCount}"/></p>
                 <p class="stat-note">등록된 팝업 수</p>
             </article>
             <article class="card">
                 <p class="stat-label">노출 중</p>
-                <p class="stat-value">2</p>
+                <p class="stat-value"><c:out value="${visiblePopupCount}"/></p>
                 <p class="stat-note">현재 노출 설정된 팝업</p>
             </article>
             <article class="card">
                 <p class="stat-label">노출 예약</p>
-                <p class="stat-value">1</p>
+                <p class="stat-value"><c:out value="${scheduledPopupCount}"/></p>
                 <p class="stat-note">시작일 전 팝업</p>
             </article>
             <article class="card">
                 <p class="stat-label">종료·숨김</p>
-                <p class="stat-value">1</p>
+                <p class="stat-value"><c:out value="${endedOrHiddenPopupCount}"/></p>
                 <p class="stat-note">기간 종료 또는 숨김 상태</p>
             </article>
         </section>
@@ -345,33 +348,46 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr>
-                        <td><div class="popup-title">겨울 이벤트 안내</div><div class="popup-meta">메인 페이지</div></td>
-                        <td><div class="popup-thumb">이미지 영역</div></td>
-                        <td>레이어 팝업</td>
-                        <td>2026-12-01 ~ 2026-12-31</td>
-                        <td>PC · 모바일</td>
-                        <td><span class="badge success">노출 중</span></td>
-                        <td><div class="row-actions"><button class="button" type="button">수정</button><button class="button" type="button">숨김</button></div></td>
-                    </tr>
-                    <tr>
-                        <td><div class="popup-title">서비스 점검 안내</div><div class="popup-meta">전체 페이지</div></td>
-                        <td><div class="popup-thumb">이미지 영역</div></td>
-                        <td>모달 팝업</td>
-                        <td>2026-12-10 ~ 2026-12-11</td>
-                        <td>PC</td>
-                        <td><span class="badge warning">노출 예약</span></td>
-                        <td><div class="row-actions"><button class="button" type="button">수정</button><button class="button" type="button">숨김</button></div></td>
-                    </tr>
-                    <tr>
-                        <td><div class="popup-title">신규 회원 혜택</div><div class="popup-meta">메인 페이지</div></td>
-                        <td><div class="popup-thumb">이미지 영역</div></td>
-                        <td>레이어 팝업</td>
-                        <td>기간 미설정</td>
-                        <td>모바일</td>
-                        <td><span class="badge neutral">숨김</span></td>
-                        <td><div class="row-actions"><button class="button" type="button">수정</button><button class="button" type="button">노출</button></div></td>
-                    </tr>
+                    <c:forEach items="${popups}" var="popup">
+                        <tr>
+                            <td>
+                                <div class="popup-title"><c:out value="${popup.title}"/></div>
+                                <div class="popup-meta"><c:out value="${popup.displayLocationLabel}"/></div>
+                            </td>
+                            <td>
+                                <c:choose>
+                                    <c:when test="${not empty popup.imageUrl}">
+                                        <img class="popup-thumb" src="<c:out value='${popup.imageUrl}'/>"
+                                             alt="<c:out value='${popup.title}'/> 미리보기">
+                                    </c:when>
+                                    <c:otherwise>
+                                        <div class="popup-thumb">이미지 없음</div>
+                                    </c:otherwise>
+                                </c:choose>
+                            </td>
+                            <td><c:out value="${popup.popupTypeLabel}"/></td>
+                            <td><c:out value="${popup.exposurePeriodDisplay}"/></td>
+                            <td><c:out value="${popup.deviceDisplay}"/></td>
+                            <td>
+                                <span class="badge ${popup.exposureStatusCssClass}">
+                                    <c:out value="${popup.exposureStatus}"/>
+                                </span>
+                            </td>
+                            <td>
+                                <div class="row-actions">
+                                    <button class="button" type="button" disabled>수정</button>
+                                    <button class="button" type="button" disabled>
+                                        ${popup.visible ? '숨김' : '노출'}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </c:forEach>
+                    <c:if test="${empty popups}">
+                        <tr>
+                            <td colspan="7" class="empty-state">등록된 팝업이 없습니다.</td>
+                        </tr>
+                    </c:if>
                     </tbody>
                 </table>
             </div>

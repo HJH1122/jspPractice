@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.hjh.practice.mapper.site.SitePopupMapper">
+    <resultMap id="SitePopupMap" type="com.hjh.practice.dto.site.SitePopup">
+        <id property="popupId" column="popup_id"/>
+        <result property="siteId" column="site_id"/>
+        <result property="title" column="title"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="popupType" column="popup_type"/>
+        <result property="displayLocation" column="display_location"/>
+        <result property="startAt" column="start_at"/>
+        <result property="endAt" column="end_at"/>
+        <result property="displayPc" column="display_pc"/>
+        <result property="displayMobile" column="display_mobile"/>
+        <result property="visible" column="is_visible"/>
+    </resultMap>
+
+    <select id="selectPopups" resultMap="SitePopupMap">
+        SELECT popup_id, site_id, title, image_url, popup_type, display_location,
+               start_at, end_at, display_pc, display_mobile, is_visible
+        FROM cms_site_popup
+        WHERE site_id = #{siteId}
+        ORDER BY created_at DESC, popup_id DESC
+    </select>
+</mapper>

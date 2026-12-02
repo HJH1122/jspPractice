@@ -7,6 +7,7 @@ import com.hjh.practice.dto.site.CmsSite;
 import com.hjh.practice.dto.site.MainPageSettings;
 import com.hjh.practice.dto.site.SiteBanner;
 import com.hjh.practice.dto.site.SiteMenu;
+import com.hjh.practice.dto.site.SitePopup;
 import com.hjh.practice.service.media.MediaService;
 import com.hjh.practice.service.page.PageManagementService;
 import com.hjh.practice.service.page.PageStatus;
@@ -15,6 +16,7 @@ import com.hjh.practice.service.site.MainPageSettingsService;
 import com.hjh.practice.service.site.SiteBannerService;
 import com.hjh.practice.service.site.SiteManagementService;
 import com.hjh.practice.service.site.SiteMenuService;
+import com.hjh.practice.service.site.SitePopupService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +47,7 @@ public class SiteController {
     private final SiteBannerService siteBannerService;
     private final SiteManagementService siteManagementService;
     private final SiteMenuService siteMenuService;
+    private final SitePopupService sitePopupService;
 
     public SiteController(MainPageSettingsService settingsService,
                           MediaService mediaService,
@@ -51,7 +55,8 @@ public class SiteController {
                           PostService postService,
                           SiteBannerService siteBannerService,
                           SiteManagementService siteManagementService,
-                          SiteMenuService siteMenuService) {
+                          SiteMenuService siteMenuService,
+                          SitePopupService sitePopupService) {
         this.settingsService = settingsService;
         this.mediaService = mediaService;
         this.pageManagementService = pageManagementService;
@@ -59,6 +64,7 @@ public class SiteController {
         this.siteBannerService = siteBannerService;
         this.siteManagementService = siteManagementService;
         this.siteMenuService = siteMenuService;
+        this.sitePopupService = sitePopupService;
     }
 
     @GetMapping("/site/main-page")
@@ -232,9 +238,26 @@ public class SiteController {
     @GetMapping("/site/{siteId}/popup")
     public String popupManagement(@PathVariable String siteId, Model model, HttpSession session) {
         CmsSite currentSite = requireSite(siteId);
+        List<SitePopup> popups = sitePopupService.getPopups(siteId);
+        LocalDateTime now = LocalDateTime.now();
+        int visibleCount = 0;
+        int scheduledCount = 0;
+        int endedOrHiddenCount = 0;
+        for (SitePopup popup : popups) {
+            switch (popup.getExposureStatus(now)) {
+                case "노출 중" -> visibleCount++;
+                case "노출 예약" -> scheduledCount++;
+                default -> endedOrHiddenCount++;
+            }
+        }
         session.setAttribute("selectedSiteId", siteId);
         model.addAttribute("sites", siteManagementService.getSites());
         model.addAttribute("currentSite", currentSite);
+        model.addAttribute("popups", popups);
+        model.addAttribute("popupCount", popups.size());
+        model.addAttribute("visiblePopupCount", visibleCount);
+        model.addAttribute("scheduledPopupCount", scheduledCount);
+        model.addAttribute("endedOrHiddenPopupCount", endedOrHiddenCount);
         return "site-popup";
     }
 
