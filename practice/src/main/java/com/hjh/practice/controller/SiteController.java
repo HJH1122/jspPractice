@@ -236,28 +236,122 @@ public class SiteController {
     }
 
     @GetMapping("/site/{siteId}/popup")
-    public String popupManagement(@PathVariable String siteId, Model model, HttpSession session) {
+    public String popupManagement(@PathVariable String siteId,
+                                  @RequestParam(required = false, defaultValue = "") String status,
+                                  @RequestParam(required = false, defaultValue = "") String popupType,
+                                  Model model,
+                                  HttpSession session) {
+        requireSite(siteId);
+        session.setAttribute("selectedSiteId", siteId);
+        try {
+            return renderPopupManagement(siteId, sitePopupService.newPopup(siteId), null, status, popupType, model);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage());
+        }
+    }
+
+    @GetMapping("/site/{siteId}/popup/new")
+    public String newPopup(@PathVariable String siteId, Model model, HttpSession session) {
+        requireSite(siteId);
+        session.setAttribute("selectedSiteId", siteId);
+        return renderPopupManagement(siteId, sitePopupService.newPopup(siteId), null, "", "", model);
+    }
+
+    @GetMapping("/site/{siteId}/popup/{popupId}/edit")
+    public String editPopup(@PathVariable String siteId,
+                            @PathVariable Long popupId,
+                            Model model,
+                            HttpSession session) {
+        requireSite(siteId);
+        session.setAttribute("selectedSiteId", siteId);
+        try {
+            return renderPopupManagement(siteId, sitePopupService.getPopup(siteId, popupId),
+                    null, "", "", model);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @PostMapping("/site/{siteId}/popup/save")
+    public String savePopup(@PathVariable String siteId,
+                            @ModelAttribute("popupForm") SitePopup popupForm,
+                            Model model,
+                            RedirectAttributes redirectAttributes) {
+        requireSite(siteId);
+        try {
+            sitePopupService.savePopup(siteId, popupForm);
+            redirectAttributes.addFlashAttribute("message",
+                    popupForm.getPopupId() == null ? "팝업을 등록했습니다." : "팝업 정보를 수정했습니다.");
+            return "redirect:/site/" + siteId + "/popup";
+        } catch (IllegalArgumentException exception) {
+            return renderPopupManagement(siteId, popupForm, exception.getMessage(), "", "", model);
+        }
+    }
+
+    @PostMapping("/site/{siteId}/popup/{popupId}/visibility")
+    public String changePopupVisibility(@PathVariable String siteId,
+                                        @PathVariable Long popupId,
+                                        @RequestParam boolean visible,
+                                        RedirectAttributes redirectAttributes) {
+        requireSite(siteId);
+        try {
+            sitePopupService.changeVisibility(siteId, popupId, visible);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        redirectAttributes.addFlashAttribute("message",
+                visible ? "팝업을 노출 상태로 변경했습니다." : "팝업을 숨김 상태로 변경했습니다.");
+        return "redirect:/site/" + siteId + "/popup";
+    }
+
+    @PostMapping("/site/{siteId}/popup/{popupId}/delete")
+    public String deletePopup(@PathVariable String siteId,
+                              @PathVariable Long popupId,
+                              RedirectAttributes redirectAttributes) {
+        requireSite(siteId);
+        try {
+            sitePopupService.deletePopup(siteId, popupId);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        redirectAttributes.addFlashAttribute("message", "팝업을 삭제했습니다.");
+        return "redirect:/site/" + siteId + "/popup";
+    }
+
+    private String renderPopupManagement(String siteId,
+                                         SitePopup popupForm,
+                                         String error,
+                                         String status,
+                                         String popupType,
+                                         Model model) {
         CmsSite currentSite = requireSite(siteId);
-        List<SitePopup> popups = sitePopupService.getPopups(siteId);
         LocalDateTime now = LocalDateTime.now();
+        List<SitePopup> allPopups = sitePopupService.getPopups(siteId, "", "", now);
+        List<SitePopup> popups = sitePopupService.getPopups(siteId, status, popupType, now);
         int visibleCount = 0;
         int scheduledCount = 0;
         int endedOrHiddenCount = 0;
-        for (SitePopup popup : popups) {
+        for (SitePopup popup : allPopups) {
             switch (popup.getExposureStatus(now)) {
                 case "노출 중" -> visibleCount++;
                 case "노출 예약" -> scheduledCount++;
                 default -> endedOrHiddenCount++;
             }
         }
-        session.setAttribute("selectedSiteId", siteId);
         model.addAttribute("sites", siteManagementService.getSites());
         model.addAttribute("currentSite", currentSite);
         model.addAttribute("popups", popups);
-        model.addAttribute("popupCount", popups.size());
+        model.addAttribute("popupCount", allPopups.size());
         model.addAttribute("visiblePopupCount", visibleCount);
         model.addAttribute("scheduledPopupCount", scheduledCount);
         model.addAttribute("endedOrHiddenPopupCount", endedOrHiddenCount);
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("selectedPopupType", popupType);
+        model.addAttribute("popupForm", popupForm);
+        model.addAttribute("editingPopup", popupForm.getPopupId() != null);
+        if (error != null) {
+            model.addAttribute("error", error);
+        }
         return "site-popup";
     }
 

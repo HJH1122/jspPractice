@@ -115,6 +115,7 @@
         .empty-state { padding: 28px 16px; color: var(--muted); text-align: center; }
 
         .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .row-actions form { margin: 0; }
         .row-actions .button { height: 34px; padding: 0 12px; font-size: 13px; }
 
         .popup-form {
@@ -131,6 +132,7 @@
         .field input[type="text"],
         .field input[type="url"],
         .field input[type="date"],
+        .field input[type="datetime-local"],
         .field input[type="time"],
         .field input[type="number"],
         .field select,
@@ -170,6 +172,7 @@
             font-size: 13px;
             line-height: 1.6;
         }
+        .error-notice { border-color: #f0c4c4; background: #fff5f5; color: #8a2424; }
 
         .site-select {
             display: inline-flex;
@@ -269,11 +272,11 @@
         <div class="topbar">
             <div>
                 <h2 class="page-title">팝업 관리</h2>
-                <p class="page-desc">사이트 방문자에게 표시할 팝업의 종류와 노출 기간을 관리하는 화면 UI입니다.</p>
+                <p class="page-desc">사이트 방문자에게 표시할 팝업을 등록하고 유형과 노출 기간을 관리합니다.</p>
             </div>
             <div class="toolbar">
                 <a class="button" href="${mainUrl}">대시보드</a>
-                <button class="button primary" type="button" disabled>팝업 등록</button>
+                <a class="button primary" href="${sitePopupUrl}/new#popup-form">팝업 등록</a>
             </div>
         </div>
 
@@ -289,7 +292,12 @@
             </select>
         </label>
 
-        <p class="notice" role="note">팝업 목록은 선택한 사이트의 데이터입니다. 등록·수정·삭제와 필터 기능은 아직 연결되어 있지 않습니다.</p>
+        <c:if test="${not empty message}">
+            <p class="notice" role="status"><c:out value="${message}"/></p>
+        </c:if>
+        <c:if test="${not empty error}">
+            <p class="notice error-notice" role="alert"><c:out value="${error}"/></p>
+        </c:if>
 
         <section class="summary" aria-label="팝업 현황">
             <article class="card">
@@ -300,7 +308,7 @@
             <article class="card">
                 <p class="stat-label">노출 중</p>
                 <p class="stat-value"><c:out value="${visiblePopupCount}"/></p>
-                <p class="stat-note">현재 노출 설정된 팝업</p>
+                <p class="stat-note">현재 노출 기간에 해당하는 팝업</p>
             </article>
             <article class="card">
                 <p class="stat-label">노출 예약</p>
@@ -320,19 +328,21 @@
                     <h3 class="section-title" id="popup-list-title">팝업 목록</h3>
                     <p class="section-desc">팝업 유형, 노출 기간, 노출 기기와 상태를 확인합니다.</p>
                 </div>
-                <div class="toolbar">
-                    <select aria-label="팝업 상태 필터">
-                        <option>전체 상태</option>
-                        <option>노출 중</option>
-                        <option>예약</option>
-                        <option>종료·숨김</option>
+                <form class="toolbar" action="${sitePopupUrl}" method="get">
+                    <select name="status" aria-label="팝업 상태 필터">
+                        <option value="" ${empty selectedStatus ? 'selected' : ''}>전체 상태</option>
+                        <option value="VISIBLE" ${selectedStatus eq 'VISIBLE' ? 'selected' : ''}>노출 중</option>
+                        <option value="SCHEDULED" ${selectedStatus eq 'SCHEDULED' ? 'selected' : ''}>노출 예약</option>
+                        <option value="ENDED_HIDDEN" ${selectedStatus eq 'ENDED_HIDDEN' ? 'selected' : ''}>종료·숨김</option>
                     </select>
-                    <select aria-label="팝업 유형 필터">
-                        <option>전체 유형</option>
-                        <option>레이어 팝업</option>
-                        <option>모달 팝업</option>
+                    <select name="popupType" aria-label="팝업 유형 필터">
+                        <option value="" ${empty selectedPopupType ? 'selected' : ''}>전체 유형</option>
+                        <option value="LAYER" ${selectedPopupType eq 'LAYER' ? 'selected' : ''}>레이어 팝업</option>
+                        <option value="MODAL" ${selectedPopupType eq 'MODAL' ? 'selected' : ''}>모달 팝업</option>
                     </select>
-                </div>
+                    <button class="button" type="submit">필터 적용</button>
+                    <a class="button" href="${sitePopupUrl}">초기화</a>
+                </form>
             </div>
             <div class="table-wrap">
                 <table class="table">
@@ -375,10 +385,19 @@
                             </td>
                             <td>
                                 <div class="row-actions">
-                                    <button class="button" type="button" disabled>수정</button>
-                                    <button class="button" type="button" disabled>
-                                        ${popup.visible ? '숨김' : '노출'}
-                                    </button>
+                                    <a class="button" href="${sitePopupUrl}/${popup.popupId}/edit#popup-form">수정</a>
+                                    <form method="post" action="${sitePopupUrl}/${popup.popupId}/visibility">
+                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                                        <input type="hidden" name="visible" value="${not popup.visible}">
+                                        <button class="button" type="submit">
+                                            <c:out value="${popup.visible ? '숨김' : '노출'}"/>
+                                        </button>
+                                    </form>
+                                    <form method="post" action="${sitePopupUrl}/${popup.popupId}/delete"
+                                          onsubmit="return confirm('이 팝업을 삭제하시겠습니까?');">
+                                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                                        <button class="button" type="submit">삭제</button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>
@@ -396,81 +415,97 @@
         <section class="panel" id="popup-form" aria-labelledby="popup-form-title">
             <div class="panel-header">
                 <div>
-                    <h3 class="section-title" id="popup-form-title">팝업 등록</h3>
-                    <p class="section-desc">팝업 콘텐츠와 노출 위치, 기간, 기기 옵션을 설정하는 폼 UI입니다.</p>
+                    <h3 class="section-title" id="popup-form-title">
+                        <c:out value="${editingPopup ? '팝업 정보 수정' : '팝업 등록'}"/>
+                    </h3>
+                    <p class="section-desc">팝업 콘텐츠와 노출 위치, 기간, 기기 옵션을 설정합니다.</p>
                 </div>
             </div>
-            <form class="popup-form" action="#" method="post" onsubmit="return false;">
+            <form class="popup-form" action="${sitePopupUrl}/save" method="post">
+                <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                <input type="hidden" name="popupId" value="<c:out value='${popupForm.popupId}'/>">
                 <div class="field">
                     <label for="popup-title">팝업명</label>
-                    <input id="popup-title" type="text" placeholder="팝업명을 입력하세요">
+                    <input id="popup-title" name="title" type="text" maxlength="200" required
+                           value="<c:out value='${popupForm.title}'/>" placeholder="팝업명을 입력하세요">
                 </div>
                 <div class="field">
                     <label for="popup-type">팝업 유형</label>
-                    <select id="popup-type">
-                        <option>레이어 팝업</option>
-                        <option>모달 팝업</option>
+                    <select id="popup-type" name="popupType" required>
+                        <option value="LAYER" ${popupForm.popupType eq 'LAYER' ? 'selected' : ''}>레이어 팝업</option>
+                        <option value="MODAL" ${popupForm.popupType eq 'MODAL' ? 'selected' : ''}>모달 팝업</option>
                     </select>
                 </div>
                 <div class="field full">
                     <label for="popup-image">이미지 URL</label>
-                    <input id="popup-image" type="url" placeholder="https://example.com/popup.jpg">
-                    <span class="field-hint">팝업 이미지가 표시될 영역의 예시입니다. 파일 선택 기능은 연결되지 않았습니다.</span>
+                    <input id="popup-image" name="imageUrl" type="text" maxlength="2000"
+                           value="<c:out value='${popupForm.imageUrl}'/>" placeholder="https://example.com/popup.jpg">
+                    <span class="field-hint">http 또는 https 이미지 주소나 사이트 내부 이미지 경로를 입력하세요.</span>
                 </div>
                 <div class="field full">
                     <label for="popup-content">팝업 내용</label>
-                    <textarea id="popup-content" placeholder="방문자에게 표시할 내용을 입력하세요"></textarea>
+                    <textarea id="popup-content" name="content" maxlength="10000"
+                              placeholder="방문자에게 표시할 내용을 입력하세요"><c:out value="${popupForm.content}"/></textarea>
                 </div>
                 <div class="field">
-                    <label>노출 위치</label>
-                    <select aria-label="노출 위치">
-                        <option>전체 페이지</option>
-                        <option>메인 페이지</option>
-                        <option>특정 페이지</option>
+                    <label for="popup-location">노출 위치</label>
+                    <select id="popup-location" name="displayLocation" required>
+                        <option value="ALL" ${popupForm.displayLocation eq 'ALL' ? 'selected' : ''}>전체 페이지</option>
+                        <option value="MAIN" ${popupForm.displayLocation eq 'MAIN' ? 'selected' : ''}>메인 페이지</option>
+                        <option value="PAGE" ${popupForm.displayLocation eq 'PAGE' ? 'selected' : ''}>특정 페이지</option>
                     </select>
                 </div>
                 <div class="field">
                     <label>팝업 크기</label>
                     <div class="inline-fields">
-                        <input type="number" min="200" value="480" aria-label="팝업 너비">
-                        <input type="number" min="200" value="600" aria-label="팝업 높이">
+                        <input type="number" name="width" min="200" max="2000" required
+                               value="<c:out value='${popupForm.width}'/>" aria-label="팝업 너비">
+                        <input type="number" name="height" min="200" max="2000" required
+                               value="<c:out value='${popupForm.height}'/>" aria-label="팝업 높이">
                     </div>
                 </div>
                 <div class="field">
                     <label>노출 시작</label>
                     <div class="inline-fields">
-                        <input type="date" aria-label="노출 시작일">
-                        <input type="time" aria-label="노출 시작 시간">
+                        <input type="datetime-local" name="startAt" value="${popupForm.startAtInputValue}"
+                               aria-label="노출 시작 일시">
                     </div>
                 </div>
                 <div class="field">
                     <label>노출 종료</label>
                     <div class="inline-fields">
-                        <input type="date" aria-label="노출 종료일">
-                        <input type="time" aria-label="노출 종료 시간">
+                        <input type="datetime-local" name="endAt" value="${popupForm.endAtInputValue}"
+                               aria-label="노출 종료 일시">
                     </div>
                 </div>
                 <div class="field">
                     <span class="field-label">노출 기기</span>
                     <div class="check-options">
-                        <label class="checkbox-option"><input type="checkbox" checked> PC</label>
-                        <label class="checkbox-option"><input type="checkbox" checked> 모바일</label>
+                        <label class="checkbox-option"><input type="checkbox" name="displayPc" value="true"
+                                                              <c:if test="${popupForm.displayPc}">checked</c:if>> PC</label>
+                        <label class="checkbox-option"><input type="checkbox" name="displayMobile" value="true"
+                                                              <c:if test="${popupForm.displayMobile}">checked</c:if>> 모바일</label>
                     </div>
                 </div>
                 <div class="field">
                     <span class="field-label">노출 상태</span>
-                    <label class="checkbox-option"><input type="checkbox" checked> 사이트에 노출</label>
+                    <label class="checkbox-option"><input type="checkbox" name="visible" value="true"
+                                                          <c:if test="${popupForm.visible}">checked</c:if>> 사이트에 노출</label>
                 </div>
                 <div class="field full">
                     <span class="field-label">다시 보지 않기</span>
                     <div class="check-options">
-                        <label class="checkbox-option"><input type="checkbox"> 오늘 하루 보지 않기 표시</label>
-                        <label class="checkbox-option"><input type="checkbox"> 닫기 버튼 표시</label>
+                        <label class="checkbox-option"><input type="checkbox" name="dismissToday" value="true"
+                                                              <c:if test="${popupForm.dismissToday}">checked</c:if>> 오늘 하루 보지 않기 표시</label>
+                        <label class="checkbox-option"><input type="checkbox" name="showCloseButton" value="true"
+                                                              <c:if test="${popupForm.showCloseButton}">checked</c:if>> 닫기 버튼 표시</label>
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button class="button" type="reset">초기화</button>
-                    <button class="button primary" type="button">저장</button>
+                    <a class="button" href="${sitePopupUrl}">취소</a>
+                    <button class="button primary" type="submit">
+                        <c:out value="${editingPopup ? '변경사항 저장' : '팝업 등록'}"/>
+                    </button>
                 </div>
             </form>
         </section>

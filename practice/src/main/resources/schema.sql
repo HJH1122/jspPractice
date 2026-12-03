@@ -201,17 +201,33 @@ CREATE TABLE IF NOT EXISTS cms_site_popup (
     site_id VARCHAR(50) NOT NULL REFERENCES cms_site(site_id) ON DELETE CASCADE,
     title VARCHAR(200) NOT NULL,
     image_url VARCHAR(2000) NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
     popup_type VARCHAR(20) NOT NULL DEFAULT 'LAYER' CHECK (popup_type IN ('LAYER', 'MODAL')),
     display_location VARCHAR(20) NOT NULL DEFAULT 'ALL' CHECK (display_location IN ('ALL', 'MAIN', 'PAGE')),
+    popup_width INTEGER NOT NULL DEFAULT 480 CHECK (popup_width BETWEEN 200 AND 2000),
+    popup_height INTEGER NOT NULL DEFAULT 600 CHECK (popup_height BETWEEN 200 AND 2000),
     start_at TIMESTAMP,
     end_at TIMESTAMP,
     display_pc BOOLEAN NOT NULL DEFAULT TRUE,
     display_mobile BOOLEAN NOT NULL DEFAULT TRUE,
     is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+    dismiss_today BOOLEAN NOT NULL DEFAULT FALSE,
+    show_close_button BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CHECK (start_at IS NULL OR end_at IS NULL OR start_at <= end_at)
 );
+
+ALTER TABLE cms_site_popup
+    ADD COLUMN IF NOT EXISTS content TEXT NOT NULL DEFAULT '';
+ALTER TABLE cms_site_popup
+    ADD COLUMN IF NOT EXISTS popup_width INTEGER NOT NULL DEFAULT 480;
+ALTER TABLE cms_site_popup
+    ADD COLUMN IF NOT EXISTS popup_height INTEGER NOT NULL DEFAULT 600;
+ALTER TABLE cms_site_popup
+    ADD COLUMN IF NOT EXISTS dismiss_today BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE cms_site_popup
+    ADD COLUMN IF NOT EXISTS show_close_button BOOLEAN NOT NULL DEFAULT TRUE;
 
 CREATE INDEX IF NOT EXISTS idx_cms_site_popup_site_created
     ON cms_site_popup (site_id, created_at DESC, popup_id DESC);

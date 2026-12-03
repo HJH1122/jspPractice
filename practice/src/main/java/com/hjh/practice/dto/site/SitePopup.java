@@ -1,5 +1,7 @@
 package com.hjh.practice.dto.site;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -7,18 +9,27 @@ public class SitePopup {
 
     private static final DateTimeFormatter DATE_TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter DATETIME_LOCAL_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
     private Long popupId;
     private String siteId;
     private String title;
     private String imageUrl;
+    private String content;
     private String popupType;
     private String displayLocation;
+    private Integer width;
+    private Integer height;
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime startAt;
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime endAt;
     private boolean displayPc;
     private boolean displayMobile;
     private boolean visible;
+    private boolean dismissToday;
+    private boolean showCloseButton;
 
     public Long getPopupId() {
         return popupId;
@@ -52,6 +63,14 @@ public class SitePopup {
         this.imageUrl = imageUrl;
     }
 
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
     public String getPopupType() {
         return popupType;
     }
@@ -72,6 +91,22 @@ public class SitePopup {
         this.displayLocation = displayLocation;
     }
 
+    public Integer getWidth() {
+        return width;
+    }
+
+    public void setWidth(Integer width) {
+        this.width = width;
+    }
+
+    public Integer getHeight() {
+        return height;
+    }
+
+    public void setHeight(Integer height) {
+        this.height = height;
+    }
+
     public String getDisplayLocationLabel() {
         return switch (displayLocation == null ? "" : displayLocation) {
             case "MAIN" -> "메인 페이지";
@@ -88,12 +123,20 @@ public class SitePopup {
         this.startAt = startAt;
     }
 
+    public String getStartAtInputValue() {
+        return startAt == null ? "" : DATETIME_LOCAL_FORMAT.format(startAt);
+    }
+
     public LocalDateTime getEndAt() {
         return endAt;
     }
 
     public void setEndAt(LocalDateTime endAt) {
         this.endAt = endAt;
+    }
+
+    public String getEndAtInputValue() {
+        return endAt == null ? "" : DATETIME_LOCAL_FORMAT.format(endAt);
     }
 
     public String getExposurePeriodDisplay() {
@@ -137,6 +180,22 @@ public class SitePopup {
 
     public void setVisible(boolean visible) {
         this.visible = visible;
+    }
+
+    public boolean isDismissToday() {
+        return dismissToday;
+    }
+
+    public void setDismissToday(boolean dismissToday) {
+        this.dismissToday = dismissToday;
+    }
+
+    public boolean isShowCloseButton() {
+        return showCloseButton;
+    }
+
+    public void setShowCloseButton(boolean showCloseButton) {
+        this.showCloseButton = showCloseButton;
     }
 
     public String getExposureStatus() {

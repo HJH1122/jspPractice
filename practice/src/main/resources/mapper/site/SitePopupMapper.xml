@@ -9,20 +9,104 @@
         <result property="siteId" column="site_id"/>
         <result property="title" column="title"/>
         <result property="imageUrl" column="image_url"/>
+        <result property="content" column="content"/>
         <result property="popupType" column="popup_type"/>
         <result property="displayLocation" column="display_location"/>
+        <result property="width" column="popup_width"/>
+        <result property="height" column="popup_height"/>
         <result property="startAt" column="start_at"/>
         <result property="endAt" column="end_at"/>
         <result property="displayPc" column="display_pc"/>
         <result property="displayMobile" column="display_mobile"/>
         <result property="visible" column="is_visible"/>
+        <result property="dismissToday" column="dismiss_today"/>
+        <result property="showCloseButton" column="show_close_button"/>
     </resultMap>
 
+    <sql id="SitePopupColumns">
+        popup_id, site_id, title, image_url, content, popup_type, display_location,
+        popup_width, popup_height, start_at, end_at, display_pc, display_mobile,
+        is_visible, dismiss_today, show_close_button
+    </sql>
+
     <select id="selectPopups" resultMap="SitePopupMap">
-        SELECT popup_id, site_id, title, image_url, popup_type, display_location,
-               start_at, end_at, display_pc, display_mobile, is_visible
+        SELECT <include refid="SitePopupColumns"/>
         FROM cms_site_popup
         WHERE site_id = #{siteId}
+        <if test="popupType != null and popupType != ''">
+            AND popup_type = #{popupType}
+        </if>
+        <choose>
+            <when test="status == 'VISIBLE'">
+                AND is_visible = TRUE
+                AND (start_at IS NULL OR start_at &lt;= #{now})
+                AND (end_at IS NULL OR end_at &gt;= #{now})
+            </when>
+            <when test="status == 'SCHEDULED'">
+                AND is_visible = TRUE
+                AND start_at &gt; #{now}
+            </when>
+            <when test="status == 'ENDED_HIDDEN'">
+                AND (is_visible = FALSE OR end_at &lt; #{now})
+            </when>
+        </choose>
         ORDER BY created_at DESC, popup_id DESC
     </select>
+
+    <select id="selectPopup" resultMap="SitePopupMap">
+        SELECT <include refid="SitePopupColumns"/>
+        FROM cms_site_popup
+        WHERE site_id = #{siteId}
+          AND popup_id = #{popupId}
+    </select>
+
+    <insert id="insertPopup" useGeneratedKeys="true" keyProperty="popup.popupId" keyColumn="popup_id">
+        INSERT INTO cms_site_popup (
+            site_id, title, image_url, content, popup_type, display_location,
+            popup_width, popup_height, start_at, end_at, display_pc, display_mobile,
+            is_visible, dismiss_today, show_close_button
+        )
+        VALUES (
+            #{siteId}, #{popup.title}, #{popup.imageUrl}, #{popup.content},
+            #{popup.popupType}, #{popup.displayLocation}, #{popup.width}, #{popup.height},
+            #{popup.startAt, jdbcType=TIMESTAMP}, #{popup.endAt, jdbcType=TIMESTAMP},
+            #{popup.displayPc}, #{popup.displayMobile}, #{popup.visible},
+            #{popup.dismissToday}, #{popup.showCloseButton}
+        )
+    </insert>
+
+    <update id="updatePopup">
+        UPDATE cms_site_popup
+        SET title = #{popup.title},
+            image_url = #{popup.imageUrl},
+            content = #{popup.content},
+            popup_type = #{popup.popupType},
+            display_location = #{popup.displayLocation},
+            popup_width = #{popup.width},
+            popup_height = #{popup.height},
+            start_at = #{popup.startAt, jdbcType=TIMESTAMP},
+            end_at = #{popup.endAt, jdbcType=TIMESTAMP},
+            display_pc = #{popup.displayPc},
+            display_mobile = #{popup.displayMobile},
+            is_visible = #{popup.visible},
+            dismiss_today = #{popup.dismissToday},
+            show_close_button = #{popup.showCloseButton},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE site_id = #{siteId}
+          AND popup_id = #{popup.popupId}
+    </update>
+
+    <update id="updatePopupVisibility">
+        UPDATE cms_site_popup
+        SET is_visible = #{visible},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE site_id = #{siteId}
+          AND popup_id = #{popupId}
+    </update>
+
+    <delete id="deletePopup">
+        DELETE FROM cms_site_popup
+        WHERE site_id = #{siteId}
+          AND popup_id = #{popupId}
+    </delete>
 </mapper>
