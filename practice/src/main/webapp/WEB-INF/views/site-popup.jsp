@@ -152,6 +152,24 @@
         .inline-fields { display: flex; flex-wrap: wrap; gap: 10px; }
         .inline-fields > * { flex: 1 1 150px; }
 
+        .popup-upload-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .popup-upload-row input[type="file"] { min-width: 240px; max-width: 100%; }
+        .popup-upload-status { min-height: 20px; color: var(--muted); font-size: 12px; }
+        .popup-image-preview {
+            width: 100%;
+            min-height: 160px;
+            max-height: 260px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #f7f8f9;
+            color: var(--muted);
+        }
+        .popup-image-preview img { max-width: 100%; max-height: 260px; object-fit: contain; }
+
         .check-options { display: flex; flex-wrap: wrap; gap: 14px; }
         .checkbox-option { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; }
 
@@ -440,7 +458,23 @@
                     <label for="popup-image">이미지 URL</label>
                     <input id="popup-image" name="imageUrl" type="text" maxlength="2000"
                            value="<c:out value='${popupForm.imageUrl}'/>" placeholder="https://example.com/popup.jpg">
-                    <span class="field-hint">http 또는 https 이미지 주소나 사이트 내부 이미지 경로를 입력하세요.</span>
+                    <span class="field-hint">이미지 주소를 입력하거나 이미지 파일을 업로드해 주세요.</span>
+                    <div class="popup-upload-row">
+                        <input id="popup-image-file" type="file"
+                               accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml">
+                        <button class="button" id="popup-upload-button" type="button">이미지 업로드</button>
+                    </div>
+                    <span id="popup-upload-status" class="popup-upload-status" role="status" aria-live="polite"></span>
+                    <div class="popup-image-preview" id="popup-image-preview">
+                        <c:choose>
+                            <c:when test="${not empty popupForm.imageUrl}">
+                                <img src="<c:out value='${popupForm.imageUrl}'/>" alt="팝업 이미지 미리보기">
+                            </c:when>
+                            <c:otherwise>
+                                <span>팝업 이미지 미리보기</span>
+                            </c:otherwise>
+                        </c:choose>
+                    </div>
                 </div>
                 <div class="field full">
                     <label for="popup-content">팝업 내용</label>
@@ -524,6 +558,73 @@
 
     document.getElementById("managed-site").addEventListener("change", function (event) {
         window.location.href = event.target.value;
+    });
+
+    var popupImageUrlInput = document.getElementById("popup-image");
+    var popupImageFileInput = document.getElementById("popup-image-file");
+    var popupUploadButton = document.getElementById("popup-upload-button");
+    var popupUploadStatus = document.getElementById("popup-upload-status");
+    var popupImagePreview = document.getElementById("popup-image-preview");
+
+    function updatePopupImagePreview() {
+        var url = popupImageUrlInput.value.trim();
+        popupImagePreview.innerHTML = "";
+        if (!url) {
+            var empty = document.createElement("span");
+            empty.textContent = "팝업 이미지 미리보기";
+            popupImagePreview.appendChild(empty);
+            return;
+        }
+        var image = document.createElement("img");
+        image.src = url;
+        image.alt = "팝업 이미지 미리보기";
+        popupImagePreview.appendChild(image);
+    }
+
+    popupImageUrlInput.addEventListener("input", updatePopupImagePreview);
+
+    popupUploadButton.addEventListener("click", function () {
+        if (!popupImageFileInput.files || popupImageFileInput.files.length === 0) {
+            popupUploadStatus.textContent = "업로드할 이미지 파일을 선택해 주세요.";
+            return;
+        }
+
+        var csrfInput = document.querySelector(".popup-form input[name='${_csrf.parameterName}']");
+        var formData = new FormData();
+        formData.append("file", popupImageFileInput.files[0]);
+        formData.append("title", document.getElementById("popup-title").value || "팝업 이미지");
+
+        popupUploadButton.disabled = true;
+        popupUploadStatus.textContent = "이미지를 업로드하는 중입니다...";
+
+        var headers = {};
+        if (csrfInput) {
+            headers[csrfInput.name] = csrfInput.value;
+            formData.append(csrfInput.name, csrfInput.value);
+        }
+
+        fetch("${sitePopupUrl}/upload-image", {
+            method: "POST",
+            body: formData,
+            headers: headers
+        }).then(function (response) {
+            return response.json().catch(function () {
+                return {message: "업로드 응답을 처리하지 못했습니다."};
+            }).then(function (body) {
+                if (!response.ok) {
+                    throw new Error(body.message || "이미지를 업로드하지 못했습니다.");
+                }
+                return body;
+            });
+        }).then(function (body) {
+            popupImageUrlInput.value = body.imageUrl;
+            updatePopupImagePreview();
+            popupUploadStatus.textContent = body.message;
+        }).catch(function (error) {
+            popupUploadStatus.textContent = error.message;
+        }).finally(function () {
+            popupUploadButton.disabled = false;
+        });
     });
 </script>
 </body>

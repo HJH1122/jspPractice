@@ -418,6 +418,24 @@ public class SiteController {
         }
     }
 
+    @PostMapping("/site/{siteId}/popup/upload-image")
+    public ResponseEntity<Map<String, String>> uploadPopupImage(
+            @PathVariable String siteId,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) String title) {
+        requireSite(siteId);
+        try {
+            CmsMedia uploaded = mediaService.uploadImage(siteId, file, title);
+            return ResponseEntity.ok(Map.of(
+                    "imageUrl", uploaded.getFileUrl(),
+                    "message", "팝업 이미지를 업로드했습니다."));
+        } catch (IOException | RuntimeException exception) {
+            String message = exception.getMessage();
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", message == null ? "이미지를 업로드하지 못했습니다." : message));
+        }
+    }
+
     @PostMapping("/site/{siteId}/banner/{bannerId}/visibility")
     public String changeBannerVisibility(@PathVariable String siteId,
                                          @PathVariable Long bannerId,
