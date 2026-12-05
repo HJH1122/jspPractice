@@ -19,6 +19,8 @@ public class SitePopup {
     private String content;
     private String popupType;
     private String displayLocation;
+    private Long pageId;
+    private String pageTitle;
     private Integer width;
     private Integer height;
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
@@ -91,6 +93,22 @@ public class SitePopup {
         this.displayLocation = displayLocation;
     }
 
+    public Long getPageId() {
+        return pageId;
+    }
+
+    public void setPageId(Long pageId) {
+        this.pageId = pageId;
+    }
+
+    public String getPageTitle() {
+        return pageTitle;
+    }
+
+    public void setPageTitle(String pageTitle) {
+        this.pageTitle = pageTitle;
+    }
+
     public Integer getWidth() {
         return width;
     }
@@ -110,7 +128,9 @@ public class SitePopup {
     public String getDisplayLocationLabel() {
         return switch (displayLocation == null ? "" : displayLocation) {
             case "MAIN" -> "메인 페이지";
-            case "PAGE" -> "특정 페이지";
+            case "PAGE" -> pageTitle == null || pageTitle.isBlank()
+                    ? "특정 페이지"
+                    : "특정 페이지 · " + pageTitle;
             default -> "전체 페이지";
         };
     }

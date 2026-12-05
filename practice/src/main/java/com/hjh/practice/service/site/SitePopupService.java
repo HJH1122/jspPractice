@@ -2,6 +2,7 @@ package com.hjh.practice.service.site;
 
 import com.hjh.practice.dto.site.SitePopup;
 import com.hjh.practice.mapper.site.SitePopupMapper;
+import com.hjh.practice.service.page.PageManagementService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +20,12 @@ public class SitePopupService {
     private static final Set<String> DISPLAY_LOCATIONS = Set.of("ALL", "MAIN", "PAGE");
 
     private final SitePopupMapper sitePopupMapper;
+    private final PageManagementService pageManagementService;
 
-    public SitePopupService(SitePopupMapper sitePopupMapper) {
+    public SitePopupService(SitePopupMapper sitePopupMapper,
+                            PageManagementService pageManagementService) {
         this.sitePopupMapper = sitePopupMapper;
+        this.pageManagementService = pageManagementService;
     }
 
     public List<SitePopup> getPopups(String siteId, String status, String popupType) {
@@ -60,7 +64,7 @@ public class SitePopupService {
 
     @Transactional
     public void savePopup(String siteId, SitePopup form) {
-        SitePopup popup = normalizeAndValidate(form);
+        SitePopup popup = normalizeAndValidate(siteId, form);
         popup.setSiteId(siteId);
 
         if (form.getPopupId() == null) {
@@ -93,7 +97,7 @@ public class SitePopupService {
         }
     }
 
-    private SitePopup normalizeAndValidate(SitePopup form) {
+    private SitePopup normalizeAndValidate(String siteId, SitePopup form) {
         String title = trim(form.getTitle());
         String popupType = trim(form.getPopupType());
         String displayLocation = trim(form.getDisplayLocation());
@@ -105,6 +109,14 @@ public class SitePopupService {
         }
         if (!DISPLAY_LOCATIONS.contains(displayLocation)) {
             throw new IllegalArgumentException("올바른 노출 위치를 선택해 주세요.");
+        }
+        Long pageId = form.getPageId();
+        if ("PAGE".equals(displayLocation)) {
+            if (pageId == null || pageManagementService.findById(siteId, pageId).isEmpty()) {
+                throw new IllegalArgumentException("팝업을 노출할 페이지를 선택해 주세요.");
+            }
+        } else {
+            pageId = null;
         }
         if (form.getStartAt() != null && form.getEndAt() != null
                 && form.getStartAt().isAfter(form.getEndAt())) {
@@ -121,6 +133,7 @@ public class SitePopupService {
         popup.setContent(limit(trim(form.getContent()), 10000, "팝업 내용은 10000자 이하로 입력해 주세요."));
         popup.setPopupType(popupType);
         popup.setDisplayLocation(displayLocation);
+        popup.setPageId(pageId);
         popup.setWidth(form.getWidth());
         popup.setHeight(form.getHeight());
         popup.setStartAt(form.getStartAt());

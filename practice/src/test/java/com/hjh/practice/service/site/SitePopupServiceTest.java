@@ -1,12 +1,15 @@
 package com.hjh.practice.service.site;
 
 import com.hjh.practice.dto.site.SitePopup;
+import com.hjh.practice.dto.page.CmsPage;
 import com.hjh.practice.mapper.site.SitePopupMapper;
+import com.hjh.practice.service.page.PageManagementService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,12 +22,14 @@ import static org.mockito.Mockito.when;
 class SitePopupServiceTest {
 
     private SitePopupMapper mapper;
+    private PageManagementService pageManagementService;
     private SitePopupService service;
 
     @BeforeEach
     void setUp() {
         mapper = mock(SitePopupMapper.class);
-        service = new SitePopupService(mapper);
+        pageManagementService = mock(PageManagementService.class);
+        service = new SitePopupService(mapper, pageManagementService);
     }
 
     @Test
@@ -61,6 +66,33 @@ class SitePopupServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.savePopup("site-a", form));
 
         verify(mapper, never()).insertPopup(eq("site-a"), any(SitePopup.class));
+    }
+
+    @Test
+    void pageTargetMustBelongToTheManagedSite() {
+        SitePopup form = validPopup();
+        form.setDisplayLocation("PAGE");
+        form.setPageId(12L);
+        when(pageManagementService.findById("site-a", 12L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> service.savePopup("site-a", form));
+
+        verify(mapper, never()).insertPopup(eq("site-a"), any(SitePopup.class));
+    }
+
+    @Test
+    void savePopupPersistsSelectedPageForPageLocation() {
+        SitePopup form = validPopup();
+        form.setDisplayLocation("PAGE");
+        form.setPageId(12L);
+        when(pageManagementService.findById("site-a", 12L)).thenReturn(Optional.of(new CmsPage()));
+        when(mapper.insertPopup(eq("site-a"), any(SitePopup.class))).thenReturn(1);
+
+        service.savePopup("site-a", form);
+
+        verify(mapper).insertPopup(eq("site-a"), org.mockito.ArgumentMatchers.argThat(popup ->
+                "PAGE".equals(popup.getDisplayLocation())
+                        && Long.valueOf(12L).equals(popup.getPageId())));
     }
 
     @Test

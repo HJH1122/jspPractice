@@ -204,6 +204,7 @@ CREATE TABLE IF NOT EXISTS cms_site_popup (
     content TEXT NOT NULL DEFAULT '',
     popup_type VARCHAR(20) NOT NULL DEFAULT 'LAYER' CHECK (popup_type IN ('LAYER', 'MODAL')),
     display_location VARCHAR(20) NOT NULL DEFAULT 'ALL' CHECK (display_location IN ('ALL', 'MAIN', 'PAGE')),
+    page_id BIGINT,
     popup_width INTEGER NOT NULL DEFAULT 480 CHECK (popup_width BETWEEN 200 AND 2000),
     popup_height INTEGER NOT NULL DEFAULT 600 CHECK (popup_height BETWEEN 200 AND 2000),
     start_at TIMESTAMP,
@@ -224,6 +225,8 @@ ALTER TABLE cms_site_popup
     ADD COLUMN IF NOT EXISTS popup_width INTEGER NOT NULL DEFAULT 480;
 ALTER TABLE cms_site_popup
     ADD COLUMN IF NOT EXISTS popup_height INTEGER NOT NULL DEFAULT 600;
+ALTER TABLE cms_site_popup
+    ADD COLUMN IF NOT EXISTS page_id BIGINT;
 ALTER TABLE cms_site_popup
     ADD COLUMN IF NOT EXISTS dismiss_today BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE cms_site_popup

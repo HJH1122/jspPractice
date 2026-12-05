@@ -347,6 +347,7 @@ public class SiteController {
         model.addAttribute("endedOrHiddenPopupCount", endedOrHiddenCount);
         model.addAttribute("selectedStatus", status);
         model.addAttribute("selectedPopupType", popupType);
+        model.addAttribute("popupPageOptions", pageManagementService.findAllPages(siteId));
         model.addAttribute("popupForm", popupForm);
         model.addAttribute("editingPopup", popupForm.getPopupId() != null);
         if (error != null) {

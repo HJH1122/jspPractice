@@ -214,6 +214,26 @@
             line-height: 1.6;
         }
 
+        .site-select {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 18px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .site-select select {
+            min-height: 40px;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--text);
+            font: inherit;
+        }
+
         .empty-state {
             padding: 18px;
             border: 1px dashed var(--border);
@@ -440,13 +460,31 @@
         <div class="topbar">
             <div>
                 <h2 class="page-title">페이지 관리</h2>
-                <p class="page-desc">목록 조회, 검색, 작성, 수정, 삭제를 한 화면에서 처리합니다.</p>
+                <p class="page-desc">
+                    <strong><c:out value="${currentSite.siteName}"/></strong> 사이트의 페이지를 조회·관리합니다.
+                </p>
             </div>
             <div class="toolbar">
                 <a class="button" href="${mainUrl}">대시보드로 이동</a>
                 <a class="button ghost" href="${pagesUrl}">새 페이지 작성</a>
             </div>
         </div>
+
+        <form id="managed-site-form" method="post">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+            <input type="hidden" name="returnUrl" value="${pagesUrl}">
+            <label class="site-select">
+                관리 사이트
+                <select id="managed-site" aria-label="관리 사이트 선택">
+                    <c:forEach items="${sites}" var="site">
+                        <option value="${pageContext.request.contextPath}/site/select/${site.siteId}"
+                                ${site.siteId eq currentSite.siteId ? 'selected' : ''}>
+                            <c:out value="${site.siteName}"/>
+                        </option>
+                    </c:forEach>
+                </select>
+            </label>
+        </form>
 
         <c:if test="${not empty message}">
             <div class="notice"><c:out value="${message}"/></div>
@@ -909,6 +947,12 @@
 </script>
 
 <script>
+    var managedSiteForm = document.getElementById("managed-site-form");
+    document.getElementById("managed-site").addEventListener("change", function (event) {
+        managedSiteForm.action = event.target.value;
+        managedSiteForm.submit();
+    });
+
     document.querySelectorAll(".menu-group-toggle").forEach(function (toggle) {
         toggle.addEventListener("click", function () {
             var expanded = toggle.getAttribute("aria-expanded") === "true";

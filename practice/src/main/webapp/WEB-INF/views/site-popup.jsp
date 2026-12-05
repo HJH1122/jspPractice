@@ -126,6 +126,7 @@
         }
 
         .field { display: grid; gap: 8px; align-content: start; }
+        #popup-page-field[hidden] { display: none; }
         .field.full { grid-column: 1 / -1; }
         .field label, .field-label { color: var(--text); font-size: 13px; font-weight: 700; }
 
@@ -489,6 +490,28 @@
                         <option value="PAGE" ${popupForm.displayLocation eq 'PAGE' ? 'selected' : ''}>특정 페이지</option>
                     </select>
                 </div>
+                <div class="field" id="popup-page-field"
+                     <c:if test="${popupForm.displayLocation ne 'PAGE'}">hidden</c:if>>
+                    <label for="popup-page-id">노출 페이지</label>
+                    <select id="popup-page-id" name="pageId" aria-describedby="popup-page-hint">
+                        <c:choose>
+                            <c:when test="${empty popupPageOptions}">
+                                <option value="">등록된 사이트 페이지가 없습니다.</option>
+                            </c:when>
+                            <c:otherwise>
+                                <option value="">페이지를 선택하세요</option>
+                                <c:forEach items="${popupPageOptions}" var="page">
+                                    <option value="${page.id}" ${popupForm.pageId eq page.id ? 'selected' : ''}>
+                                        <c:out value="${page.title}"/> (<c:out value="${page.slug}"/>)
+                                    </option>
+                                </c:forEach>
+                            </c:otherwise>
+                        </c:choose>
+                    </select>
+                    <span class="field-hint" id="popup-page-hint">
+                        특정 페이지를 선택했을 때만 저장됩니다.
+                    </span>
+                </div>
                 <div class="field">
                     <label>팝업 크기</label>
                     <div class="inline-fields">
@@ -559,6 +582,22 @@
     document.getElementById("managed-site").addEventListener("change", function (event) {
         window.location.href = event.target.value;
     });
+
+    var popupLocation = document.getElementById("popup-location");
+    var popupPageField = document.getElementById("popup-page-field");
+    var popupPageId = document.getElementById("popup-page-id");
+
+    function updatePopupPageRequirement() {
+        var pageLocationSelected = popupLocation.value === "PAGE";
+        popupPageField.hidden = !pageLocationSelected;
+        popupPageId.required = pageLocationSelected;
+        if (!pageLocationSelected) {
+            popupPageId.value = "";
+        }
+    }
+
+    popupLocation.addEventListener("change", updatePopupPageRequirement);
+    updatePopupPageRequirement();
 
     var popupImageUrlInput = document.getElementById("popup-image");
     var popupImageFileInput = document.getElementById("popup-image-file");
