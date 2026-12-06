@@ -711,6 +711,7 @@
 
 </div>
 
+<%@ include file="site-popup-display.jspf" %>
 </body>
 
 </html>

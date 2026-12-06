@@ -38,6 +38,17 @@ public class SitePopupService {
         return sitePopupMapper.selectPopups(siteId, normalizedStatus, normalizedType, now);
     }
 
+    public List<SitePopup> getActivePopupsForPage(String siteId, String currentLocation, Long pageId) {
+        return getPopups(siteId, "VISIBLE", "").stream()
+                .filter(popup -> "ALL".equals(popup.getDisplayLocation())
+                        || ("MAIN".equals(currentLocation) && "MAIN".equals(popup.getDisplayLocation()))
+                        || ("PAGE".equals(currentLocation)
+                        && "PAGE".equals(popup.getDisplayLocation())
+                        && pageId != null
+                        && pageId.equals(popup.getPageId())))
+                .toList();
+    }
+
     public SitePopup getPopup(String siteId, Long popupId) {
         SitePopup popup = sitePopupMapper.selectPopup(siteId, popupId);
         if (popup == null) {

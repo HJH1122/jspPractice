@@ -1,0 +1,173 @@
+<c:if test="${not empty visitorPopups}">
+    <style>
+        .visitor-popup-root { position: fixed; inset: 0; z-index: 10000; pointer-events: none; }
+        .visitor-popup {
+            position: fixed;
+            top: calc(24px + var(--popup-offset));
+            left: calc(24px + var(--popup-offset));
+            z-index: var(--popup-z);
+            display: flex;
+            flex-direction: column;
+            width: min(var(--popup-width), calc(100vw - 48px));
+            height: min(var(--popup-height), calc(100vh - 48px));
+            overflow: auto;
+            border: 1px solid #d6dbe0;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, .24);
+            pointer-events: auto;
+        }
+        .visitor-popup[hidden] { display: none !important; }
+        .visitor-popup-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 18px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .visitor-popup-title { margin: 0; font-size: 18px; line-height: 1.4; }
+        .visitor-popup-close {
+            flex: 0 0 auto;
+            width: 32px;
+            height: 32px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #333;
+            font-size: 24px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .visitor-popup-close:hover { background: #f0f2f4; }
+        .visitor-popup-image { display: block; width: 100%; height: auto; }
+        .visitor-popup-content { padding: 18px; overflow-wrap: anywhere; white-space: pre-wrap; }
+        .visitor-popup-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: auto;
+            padding: 12px 18px;
+            border-top: 1px solid #e5e7eb;
+            font-size: 13px;
+        }
+        .visitor-popup-dismiss-option { display: inline-flex; align-items: center; gap: 7px; }
+        .visitor-popup-dismiss-button {
+            padding: 7px 10px;
+            border: 1px solid #d6dbe0;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+        }
+        @media (min-width: 768px) {
+            .visitor-popup[data-display-pc="false"] { display: none !important; }
+        }
+        @media (max-width: 767px) {
+            .visitor-popup-root { overflow: auto; }
+            .visitor-popup {
+                top: calc(12px + var(--popup-offset));
+                left: calc(12px + var(--popup-offset));
+                width: min(var(--popup-width), calc(100vw - 24px));
+                height: min(var(--popup-height), calc(100vh - 24px));
+            }
+            .visitor-popup[data-display-mobile="false"] { display: none !important; }
+        }
+    </style>
+    <div class="visitor-popup-root" aria-live="polite">
+        <c:forEach items="${visitorPopups}" var="visitorPopup" varStatus="popupStatus">
+            <section class="visitor-popup"
+                     data-visitor-popup
+                     data-site-id="<c:out value='${visitorSiteId}'/>"
+                     data-popup-id="<c:out value='${visitorPopup.popupId}'/>"
+                     data-display-pc="${visitorPopup.displayPc}"
+                     data-display-mobile="${visitorPopup.displayMobile}"
+                     style="--popup-width: <c:out value='${visitorPopup.width}'/>px;
+                             --popup-height: <c:out value='${visitorPopup.height}'/>px;
+                             --popup-offset: <c:out value='${popupStatus.index * 18}'/>px;
+                             --popup-z: <c:out value='${popupStatus.index}'/>;"
+                     role="dialog"
+                     aria-modal="false"
+                     aria-labelledby="visitor-popup-title-${visitorPopup.popupId}">
+                <header class="visitor-popup-header">
+                    <h2 class="visitor-popup-title" id="visitor-popup-title-${visitorPopup.popupId}">
+                        <c:out value="${visitorPopup.title}"/>
+                    </h2>
+                    <c:if test="${visitorPopup.showCloseButton}">
+                        <button class="visitor-popup-close" type="button" data-popup-close
+                                aria-label="팝업 닫기">&times;</button>
+                    </c:if>
+                </header>
+                <c:if test="${not empty visitorPopup.imageUrl}">
+                    <img class="visitor-popup-image"
+                         src="<c:out value='${visitorPopup.imageUrl}'/>"
+                         alt="<c:out value='${visitorPopup.title}'/>">
+                </c:if>
+                <c:if test="${not empty visitorPopup.content}">
+                    <div class="visitor-popup-content"><c:out value="${visitorPopup.content}"/></div>
+                </c:if>
+                <c:if test="${visitorPopup.dismissToday}">
+                    <footer class="visitor-popup-footer">
+                        <label class="visitor-popup-dismiss-option">
+                            <input type="checkbox" data-dismiss-today>
+                            오늘 하루 보지 않기
+                        </label>
+                        <c:if test="${not visitorPopup.showCloseButton}">
+                            <button class="visitor-popup-dismiss-button" type="button" data-dismiss-now>
+                                오늘 하루 보지 않기
+                            </button>
+                        </c:if>
+                    </footer>
+                </c:if>
+            </section>
+        </c:forEach>
+    </div>
+    <script>
+        (function () {
+            var popups = document.querySelectorAll("[data-visitor-popup]");
+            var cookiePath = "${pageContext.request.contextPath}/";
+
+            function dismissalCookieName(popup) {
+                return encodeURIComponent("cms-popup-dismiss-" + popup.dataset.siteId + "-" + popup.dataset.popupId);
+            }
+
+            function isDismissedToday(cookieName) {
+                return document.cookie.split(";").some(function (cookie) {
+                    return cookie.trim() === cookieName + "=1";
+                });
+            }
+
+            function dismissPopup(popup, forToday) {
+                if (forToday) {
+                    var expires = new Date();
+                    expires.setHours(24, 0, 0, 0);
+                    document.cookie = dismissalCookieName(popup) + "=1; expires="
+                            + expires.toUTCString() + "; path=" + cookiePath + "; SameSite=Lax";
+                }
+                popup.hidden = true;
+            }
+
+            popups.forEach(function (popup) {
+                var cookieName = dismissalCookieName(popup);
+                if (isDismissedToday(cookieName)) {
+                    popup.hidden = true;
+                }
+
+                var closeButton = popup.querySelector("[data-popup-close]");
+                if (closeButton) {
+                    closeButton.addEventListener("click", function () {
+                        var dismissOption = popup.querySelector("[data-dismiss-today]");
+                        dismissPopup(popup, Boolean(dismissOption && dismissOption.checked));
+                    });
+                }
+
+                var dismissButton = popup.querySelector("[data-dismiss-now]");
+                if (dismissButton) {
+                    dismissButton.addEventListener("click", function () {
+                        dismissPopup(popup, true);
+                    });
+                }
+            });
+        })();
+    </script>
+</c:if>

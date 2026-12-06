@@ -79,5 +79,6 @@
     <article class="page-content">${page.content}</article>
     <a class="back-link" href="${pageContext.request.contextPath}/site/main-page/preview">메인으로 돌아가기</a>
 </main>
+<%@ include file="site-popup-display.jspf" %>
 </body>
 </html>

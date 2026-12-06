@@ -637,6 +637,8 @@ public class SiteController {
         model.addAttribute("bottomBanners", activeBanners.stream()
                 .filter(banner -> "MAIN_BOTTOM".equals(banner.getPosition()))
                 .toList());
+        model.addAttribute("visitorPopups", sitePopupService.getActivePopupsForPage(siteId, "MAIN", null));
+        model.addAttribute("visitorSiteId", siteId);
         model.addAttribute("buttonHref", resolveButtonHref(siteId, settings, request.getContextPath()));
         return "site-main-page-preview";
     }
@@ -655,6 +657,9 @@ public class SiteController {
                 .filter(item -> item.getStatus() == PageStatus.PUBLISHED)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("page", page);
+        model.addAttribute("visitorPopups",
+                sitePopupService.getActivePopupsForPage(siteId, "PAGE", pageId));
+        model.addAttribute("visitorSiteId", siteId);
         return "site-page";
     }
 
@@ -669,6 +674,8 @@ public class SiteController {
         }
         model.addAttribute("post", post);
         model.addAttribute("comments", java.util.List.of());
+        model.addAttribute("visitorPopups", sitePopupService.getActivePopupsForPage(siteId, "OTHER", null));
+        model.addAttribute("visitorSiteId", siteId);
         return "post-detail";
     }
 

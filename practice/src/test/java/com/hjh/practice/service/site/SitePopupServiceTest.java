@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -119,6 +120,26 @@ class SitePopupServiceTest {
 
         verify(mapper).selectPopups(eq("site-a"), eq("SCHEDULED"), eq("MODAL"), any(LocalDateTime.class));
         assertThrows(IllegalArgumentException.class, () -> service.getPopups("site-a", "unknown", ""));
+    }
+
+    @Test
+    void activePopupsAreScopedToTheCurrentVisitorPage() {
+        SitePopup allPages = validPopup();
+        allPages.setDisplayLocation("ALL");
+        SitePopup targetedPage = validPopup();
+        targetedPage.setDisplayLocation("PAGE");
+        targetedPage.setPageId(12L);
+        SitePopup anotherPage = validPopup();
+        anotherPage.setDisplayLocation("PAGE");
+        anotherPage.setPageId(13L);
+        SitePopup mainPage = validPopup();
+        mainPage.setDisplayLocation("MAIN");
+        when(mapper.selectPopups(eq("site-a"), eq("VISIBLE"), eq(""), any(LocalDateTime.class)))
+                .thenReturn(List.of(allPages, targetedPage, anotherPage, mainPage));
+
+        List<SitePopup> selected = service.getActivePopupsForPage("site-a", "PAGE", 12L);
+
+        assertEquals(List.of(allPages, targetedPage), selected);
     }
 
     private SitePopup validPopup() {

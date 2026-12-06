@@ -394,5 +394,6 @@
 </c:if>
 
 <footer class="site-footer">Practice Site</footer>
+<%@ include file="site-popup-display.jspf" %>
 </body>
 </html>
