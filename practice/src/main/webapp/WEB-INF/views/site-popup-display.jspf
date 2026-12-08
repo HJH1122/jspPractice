@@ -2,15 +2,31 @@
 <c:if test="${not empty visitorPopups}">
     <style>
         .visitor-popup-root { position: fixed; inset: 0; z-index: 10000; pointer-events: none; }
-        .visitor-popup {
+        .visitor-popup-shell {
             position: fixed;
+            z-index: var(--popup-z);
+            pointer-events: none;
+        }
+        .visitor-popup-shell[data-popup-type="LAYER"] {
             top: calc(24px + var(--popup-offset));
             left: calc(24px + var(--popup-offset));
-            z-index: var(--popup-z);
+        }
+        .visitor-popup-shell[data-popup-type="MODAL"] {
+            inset: 0;
+            z-index: var(--popup-modal-z);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, .58);
+            pointer-events: auto;
+        }
+        .visitor-popup-shell[hidden] { display: none !important; }
+        .visitor-popup {
+            position: relative;
             display: flex;
             flex-direction: column;
             width: min(var(--popup-width), calc(100vw - 48px));
-            height: min(var(--popup-height), calc(100vh - 48px));
+            max-height: min(var(--popup-height), calc(100vh - 48px));
             overflow: auto;
             border: 1px solid #d6dbe0;
             border-radius: 10px;
@@ -18,7 +34,10 @@
             box-shadow: 0 12px 36px rgba(0, 0, 0, .24);
             pointer-events: auto;
         }
-        .visitor-popup[hidden] { display: none !important; }
+        .visitor-popup-shell[data-popup-type="LAYER"] .visitor-popup {
+            width: min(var(--popup-width), calc(100vw - 48px));
+            height: min(var(--popup-height), calc(100vh - 48px));
+        }
         .visitor-popup-header {
             display: flex;
             align-items: flex-start;
@@ -62,34 +81,45 @@
             cursor: pointer;
         }
         @media (min-width: 768px) {
-            .visitor-popup[data-display-pc="false"] { display: none !important; }
+            .visitor-popup-shell[data-display-pc="false"] { display: none !important; }
         }
         @media (max-width: 767px) {
-            .visitor-popup-root { overflow: auto; }
-            .visitor-popup {
+            .visitor-popup-shell[data-popup-type="LAYER"] {
                 top: calc(12px + var(--popup-offset));
                 left: calc(12px + var(--popup-offset));
+            }
+            .visitor-popup-shell[data-popup-type="LAYER"] .visitor-popup {
                 width: min(var(--popup-width), calc(100vw - 24px));
                 height: min(var(--popup-height), calc(100vh - 24px));
             }
-            .visitor-popup[data-display-mobile="false"] { display: none !important; }
+            .visitor-popup-shell[data-popup-type="MODAL"] { padding: 12px; }
+            .visitor-popup-shell[data-popup-type="MODAL"] .visitor-popup {
+                width: min(var(--popup-width), calc(100vw - 24px));
+                max-height: calc(100vh - 24px);
+            }
+            .visitor-popup-shell[data-display-mobile="false"] { display: none !important; }
         }
     </style>
     <div class="visitor-popup-root" aria-live="polite">
         <c:forEach items="${visitorPopups}" var="visitorPopup" varStatus="popupStatus">
-            <section class="visitor-popup"
-                     data-visitor-popup
-                     data-site-id="<c:out value='${visitorSiteId}'/>"
-                     data-popup-id="<c:out value='${visitorPopup.popupId}'/>"
-                     data-display-pc="${visitorPopup.displayPc}"
-                     data-display-mobile="${visitorPopup.displayMobile}"
-                     style="--popup-width: <c:out value='${visitorPopup.width}'/>px;
-                             --popup-height: <c:out value='${visitorPopup.height}'/>px;
-                             --popup-offset: <c:out value='${popupStatus.index * 18}'/>px;
-                             --popup-z: <c:out value='${popupStatus.index}'/>;"
-                     role="dialog"
-                     aria-modal="false"
-                     aria-labelledby="visitor-popup-title-${visitorPopup.popupId}">
+            <div class="visitor-popup-shell"
+                 data-popup-shell
+                 data-popup-type="<c:out value='${visitorPopup.popupType}'/>"
+                 data-display-pc="${visitorPopup.displayPc}"
+                 data-display-mobile="${visitorPopup.displayMobile}"
+                 style="--popup-width: <c:out value='${visitorPopup.width}'/>px;
+                         --popup-height: <c:out value='${visitorPopup.height}'/>px;
+                         --popup-offset: <c:out value='${popupStatus.index * 18}'/>px;
+                         --popup-z: <c:out value='${popupStatus.index}'/>;
+                         --popup-modal-z: <c:out value='${1000 + popupStatus.index}'/>;">
+              <section class="visitor-popup"
+                       data-visitor-popup
+                       data-site-id="<c:out value='${visitorSiteId}'/>"
+                       data-popup-id="<c:out value='${visitorPopup.popupId}'/>"
+                       role="dialog"
+                       aria-modal="${visitorPopup.popupType eq 'MODAL'}"
+                       aria-labelledby="visitor-popup-title-${visitorPopup.popupId}"
+                       tabindex="-1">
                 <header class="visitor-popup-header">
                     <h2 class="visitor-popup-title" id="visitor-popup-title-${visitorPopup.popupId}">
                         <c:out value="${visitorPopup.title}"/>
@@ -120,7 +150,8 @@
                         </c:if>
                     </footer>
                 </c:if>
-            </section>
+              </section>
+            </div>
         </c:forEach>
     </div>
     <script>
@@ -145,12 +176,50 @@
                     document.cookie = dismissalCookieName(popup) + "=1; expires="
                             + expires.toUTCString() + "; path=" + cookiePath + "; SameSite=Lax";
                 }
+                var shell = popup.closest("[data-popup-shell]");
+                if (shell) {
+                    shell.hidden = true;
+                }
                 popup.hidden = true;
+                updateModalScrollLock();
+                focusTopModal();
+            }
+
+            function getVisibleModals() {
+                return Array.prototype.filter.call(
+                        document.querySelectorAll("[data-popup-shell][data-popup-type='MODAL']"),
+                        function (shell) {
+                            return !shell.hidden && shell.getClientRects().length > 0;
+                        });
+            }
+
+            var originalBodyOverflow = document.body.style.overflow;
+
+            function updateModalScrollLock() {
+                document.body.style.overflow = getVisibleModals().length > 0
+                        ? "hidden"
+                        : originalBodyOverflow;
+            }
+
+            function focusTopModal() {
+                var visibleModals = getVisibleModals();
+                if (visibleModals.length === 0) {
+                    return;
+                }
+                var topModal = visibleModals[visibleModals.length - 1];
+                var dialog = topModal.querySelector("[data-visitor-popup]");
+                var firstFocusable = dialog.querySelector(
+                        "button:not([disabled]), input:not([disabled]), a[href], select:not([disabled]), textarea:not([disabled])");
+                (firstFocusable || dialog).focus();
             }
 
             popups.forEach(function (popup) {
                 var cookieName = dismissalCookieName(popup);
+                var shell = popup.closest("[data-popup-shell]");
                 if (isDismissedToday(cookieName)) {
+                    if (shell) {
+                        shell.hidden = true;
+                    }
                     popup.hidden = true;
                 }
 
@@ -168,7 +237,56 @@
                         dismissPopup(popup, true);
                     });
                 }
+
+                if (shell && shell.dataset.popupType === "MODAL") {
+                    shell.addEventListener("click", function (event) {
+                        if (event.target === shell) {
+                            var dismissOption = popup.querySelector("[data-dismiss-today]");
+                            dismissPopup(popup, Boolean(dismissOption && dismissOption.checked));
+                        }
+                    });
+                }
             });
+
+            document.addEventListener("keydown", function (event) {
+                var visibleModals = getVisibleModals();
+                if (visibleModals.length === 0) {
+                    return;
+                }
+
+                var topModal = visibleModals[visibleModals.length - 1];
+                var dialog = topModal.querySelector("[data-visitor-popup]");
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    var dismissOption = dialog.querySelector("[data-dismiss-today]");
+                    dismissPopup(dialog, Boolean(dismissOption && dismissOption.checked));
+                    return;
+                }
+
+                if (event.key !== "Tab") {
+                    return;
+                }
+                var focusable = dialog.querySelectorAll(
+                        "button:not([disabled]), input:not([disabled]), a[href], select:not([disabled]), textarea:not([disabled])");
+                if (focusable.length === 0) {
+                    event.preventDefault();
+                    dialog.focus();
+                    return;
+                }
+
+                var first = focusable[0];
+                var last = focusable[focusable.length - 1];
+                if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            });
+
+            updateModalScrollLock();
+            focusTopModal();
         })();
     </script>
 </c:if>
