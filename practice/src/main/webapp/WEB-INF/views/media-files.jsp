@@ -378,7 +378,7 @@
                     <span>설정</span><span class="menu-chevron" aria-hidden="true"></span>
                 </button>
                 <ul class="menu-submenu" id="menu-settings" hidden>
-                    <li><span class="menu-leaf">사이트 설정</span></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/settings">사이트 설정</a></li>
                     <li><span class="menu-leaf">관리자 설정</span></li>
                     <li><span class="menu-leaf">시스템 설정</span></li>
                 </ul>

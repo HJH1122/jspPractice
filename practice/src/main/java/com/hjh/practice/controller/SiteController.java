@@ -98,6 +98,20 @@ public class SiteController {
         return renderSiteManagement(siteForm, false, null, model);
     }
 
+    @GetMapping("/site/settings")
+    public String siteSettings() {
+        return "redirect:/site/" + defaultSiteId() + "/settings";
+    }
+
+    @GetMapping("/site/{siteId}/settings")
+    public String siteSettings(@PathVariable String siteId, Model model, HttpSession session) {
+        CmsSite currentSite = requireSite(siteId);
+        session.setAttribute("selectedSiteId", siteId);
+        model.addAttribute("sites", siteManagementService.getSites());
+        model.addAttribute("currentSite", currentSite);
+        return "site-settings";
+    }
+
     @PostMapping("/site/select/{siteId}")
     public String selectSite(@PathVariable String siteId,
                              HttpSession session,
