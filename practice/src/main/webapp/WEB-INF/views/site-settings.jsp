@@ -220,14 +220,20 @@
             border-top: 1px solid var(--border);
         }
         .ui-notice {
-            display: none;
             margin: 0 0 18px;
             padding: 12px 14px;
-            border: 1px solid #b8dfc5;
             border-radius: 8px;
+            font-size: 13px;
+        }
+        .ui-notice.success {
+            border: 1px solid #b8dfc5;
             background: #effaf2;
             color: #18743a;
-            font-size: 13px;
+        }
+        .ui-notice.error {
+            border: 1px solid #f0b7b9;
+            background: #fcf0f1;
+            color: #b32d2e;
         }
         .site-select {
             display: inline-grid;
@@ -339,7 +345,7 @@
         <div class="topbar">
             <div>
                 <h2 class="page-title">사이트 설정</h2>
-                <p class="page-desc">사이트 기본 정보와 공개 범위를 설정합니다.</p>
+                <p class="page-desc">사이트 일반 설정을 변경하고 저장합니다. 브랜딩과 공개 설정은 아직 적용되지 않습니다.</p>
             </div>
             <div class="toolbar">
                 <a class="button" href="${mainUrl}">대시보드</a>
@@ -359,7 +365,12 @@
             </select>
         </label>
 
-        <p class="ui-notice" id="save-notice" role="status">변경사항이 저장되었습니다.</p>
+        <c:if test="${not empty message}">
+            <p class="ui-notice success" role="status"><c:out value="${message}"/></p>
+        </c:if>
+        <c:if test="${not empty error}">
+            <p class="ui-notice error" role="alert"><c:out value="${error}"/></p>
+        </c:if>
 
         <div class="settings-layout">
             <nav class="settings-nav" aria-label="사이트 설정 항목">
@@ -369,7 +380,9 @@
             </nav>
 
             <div class="settings-content">
-                <form id="site-settings-form" method="post" action="#">
+                <form id="site-settings-form" method="post"
+                      action="${pageContext.request.contextPath}/site/${currentSite.siteId}/settings/general">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
                     <section class="panel" id="general">
                         <div class="panel-header">
                             <h3 class="section-title">일반 설정</h3>
@@ -379,39 +392,45 @@
                             <div class="field">
                                 <label for="site-name">사이트 이름</label>
                                 <input id="site-name" name="siteName" type="text" maxlength="100"
-                                       value="<c:out value='${currentSite.siteName}'/>">
+                                       value="<c:out value='${settingsForm.siteName}'/>" required>
                             </div>
                             <div class="field">
                                 <label for="site-tagline">사이트 설명</label>
                                 <input id="site-tagline" name="tagline" type="text" maxlength="160"
-                                       placeholder="한 줄 소개를 입력하세요">
+                                       placeholder="한 줄 소개를 입력하세요"
+                                       value="<c:out value='${settingsForm.tagline}'/>">
                             </div>
                             <div class="field full">
                                 <label for="site-url">사이트 주소</label>
-                                <input id="site-url" name="siteUrl" type="url"
+                                <input id="site-url" name="siteUrl" type="url" maxlength="500"
                                        placeholder="https://example.com"
-                                       value="<c:out value='${currentSite.siteUrl}'/>">
+                                       value="<c:out value='${settingsForm.siteUrl}'/>">
                                 <span class="field-hint">사이트의 대표 공개 주소입니다.</span>
                             </div>
                             <div class="field">
                                 <label for="language">언어</label>
                                 <select id="language" name="language">
-                                    <option value="ko-KR" selected>한국어 (ko-KR)</option>
-                                    <option value="en-US">English (en-US)</option>
-                                    <option value="ja-JP">日本語 (ja-JP)</option>
+                                    <option value="ko-KR" ${settingsForm.language eq 'ko-KR' ? 'selected' : ''}>한국어 (ko-KR)</option>
+                                    <option value="en-US" ${settingsForm.language eq 'en-US' ? 'selected' : ''}>English (en-US)</option>
+                                    <option value="ja-JP" ${settingsForm.language eq 'ja-JP' ? 'selected' : ''}>日本語 (ja-JP)</option>
                                 </select>
                             </div>
                             <div class="field">
                                 <label for="timezone">시간대</label>
                                 <select id="timezone" name="timezone">
-                                    <option value="Asia/Seoul" selected>대한민국 표준시 (UTC+09:00)</option>
-                                    <option value="UTC">협정 세계시 (UTC)</option>
+                                    <option value="Asia/Seoul" ${settingsForm.timezone eq 'Asia/Seoul' ? 'selected' : ''}>대한민국 표준시 (UTC+09:00)</option>
+                                    <option value="UTC" ${settingsForm.timezone eq 'UTC' ? 'selected' : ''}>협정 세계시 (UTC)</option>
                                 </select>
+                            </div>
+                            <div class="form-actions">
+                                <a class="button" href="${siteSettingsUrl}">취소</a>
+                                <button class="button primary" type="submit">변경사항 저장</button>
                             </div>
                         </div>
                     </section>
+                </form>
 
-                    <section class="panel" id="branding" style="margin-top:18px;">
+                    <section class="panel" id="branding">
                         <div class="panel-header">
                             <h3 class="section-title">브랜딩</h3>
                             <p class="section-desc">사이트 로고와 파비콘을 설정합니다.</p>
@@ -430,7 +449,7 @@
                         </div>
                     </section>
 
-                    <section class="panel" id="public" style="margin-top:18px;">
+                    <section class="panel" id="public">
                         <div class="panel-header">
                             <h3 class="section-title">공개 설정</h3>
                             <p class="section-desc">방문자 화면의 공개 상태와 접근 옵션을 설정합니다.</p>
@@ -468,13 +487,8 @@
                                     </label>
                                 </div>
                             </div>
-                            <div class="form-actions">
-                                <a class="button" href="${siteSettingsUrl}">취소</a>
-                                <button class="button primary" type="submit">변경사항 저장</button>
-                            </div>
                         </div>
                     </section>
-                </form>
             </div>
         </div>
     </main>
@@ -494,15 +508,6 @@
         });
     });
 
-    document.getElementById("site-settings-form").addEventListener("submit", function (event) {
-        event.preventDefault();
-        var notice = document.getElementById("save-notice");
-        notice.style.display = "block";
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        window.setTimeout(function () {
-            notice.style.display = "none";
-        }, 3000);
-    });
 </script>
 </body>
 </html>

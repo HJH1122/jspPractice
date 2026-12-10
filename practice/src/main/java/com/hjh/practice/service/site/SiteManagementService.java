@@ -14,6 +14,8 @@ import java.util.UUID;
 public class SiteManagementService {
 
     private static final Set<String> SITE_STATUSES = Set.of("ACTIVE", "INACTIVE");
+    private static final Set<String> SITE_LANGUAGES = Set.of("ko-KR", "en-US", "ja-JP");
+    private static final Set<String> SITE_TIMEZONES = Set.of("Asia/Seoul", "UTC");
 
     private final SiteManagementMapper siteManagementMapper;
     private final SiteMenuService siteMenuService;
@@ -59,6 +61,47 @@ public class SiteManagementService {
         CmsSite site = normalizeAndValidate(form, siteId);
         site.setSiteId(siteId);
         saveSite(site, false);
+    }
+
+    @Transactional
+    public void updateGeneralSettings(String siteId, CmsSite form) {
+        getSite(siteId);
+
+        String siteName = trim(form.getSiteName());
+        if (siteName.isEmpty() || siteName.length() > 100) {
+            throw new IllegalArgumentException("사이트 이름은 1자 이상 100자 이하로 입력해 주세요.");
+        }
+
+        String siteUrl = normalizeSiteUrl(form.getSiteUrl());
+        if (!siteUrl.isEmpty() && siteManagementMapper.existsSiteUrl(siteUrl, siteId)) {
+            throw new IllegalArgumentException("이미 등록된 사이트 주소입니다.");
+        }
+
+        String tagline = trim(form.getTagline());
+        if (tagline.length() > 160) {
+            throw new IllegalArgumentException("사이트 설명은 160자 이하로 입력해 주세요.");
+        }
+
+        String language = trim(form.getLanguage());
+        if (!SITE_LANGUAGES.contains(language)) {
+            throw new IllegalArgumentException("지원하는 언어를 선택해 주세요.");
+        }
+
+        String timezone = trim(form.getTimezone());
+        if (!SITE_TIMEZONES.contains(timezone)) {
+            throw new IllegalArgumentException("지원하는 시간대를 선택해 주세요.");
+        }
+
+        CmsSite settings = new CmsSite();
+        settings.setSiteId(siteId);
+        settings.setSiteName(siteName);
+        settings.setSiteUrl(siteUrl);
+        settings.setTagline(tagline);
+        settings.setLanguage(language);
+        settings.setTimezone(timezone);
+        if (siteManagementMapper.updateGeneralSettings(settings) != 1) {
+            throw new IllegalStateException("일반 설정을 저장하지 못했습니다.");
+        }
     }
 
     @Transactional

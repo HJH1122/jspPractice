@@ -109,7 +109,27 @@ public class SiteController {
         session.setAttribute("selectedSiteId", siteId);
         model.addAttribute("sites", siteManagementService.getSites());
         model.addAttribute("currentSite", currentSite);
+        CmsSite settingsForm = model.containsAttribute("settingsForm")
+                ? (CmsSite) model.getAttribute("settingsForm")
+                : currentSite;
+        model.addAttribute("settingsForm", settingsForm);
         return "site-settings";
+    }
+
+    @PostMapping("/site/{siteId}/settings/general")
+    public String saveGeneralSettings(@PathVariable String siteId,
+                                      @ModelAttribute("settingsForm") CmsSite settingsForm,
+                                      RedirectAttributes redirectAttributes) {
+        requireSite(siteId);
+        try {
+            siteManagementService.updateGeneralSettings(siteId, settingsForm);
+            redirectAttributes.addFlashAttribute("message", "일반 설정을 저장했습니다.");
+        } catch (IllegalArgumentException exception) {
+            settingsForm.setSiteId(siteId);
+            redirectAttributes.addFlashAttribute("settingsForm", settingsForm);
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/site/" + siteId + "/settings";
     }
 
     @PostMapping("/site/select/{siteId}")

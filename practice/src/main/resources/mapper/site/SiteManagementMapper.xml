@@ -8,18 +8,21 @@
         <id property="siteId" column="site_id"/>
         <result property="siteName" column="site_name"/>
         <result property="siteUrl" column="site_url"/>
+        <result property="tagline" column="tagline"/>
+        <result property="language" column="language"/>
+        <result property="timezone" column="time_zone"/>
         <result property="status" column="status"/>
         <result property="defaultSite" column="is_default"/>
     </resultMap>
 
     <select id="selectSites" resultMap="CmsSiteMap">
-        SELECT site_id, site_name, site_url, status, is_default
+        SELECT site_id, site_name, site_url, tagline, language, time_zone, status, is_default
         FROM cms_site
         ORDER BY is_default DESC, site_name ASC, site_id ASC
     </select>
 
     <select id="selectSite" resultMap="CmsSiteMap">
-        SELECT site_id, site_name, site_url, status, is_default
+        SELECT site_id, site_name, site_url, tagline, language, time_zone, status, is_default
         FROM cms_site
         WHERE site_id = #{siteId}
     </select>
@@ -49,6 +52,17 @@
             is_default = #{defaultSite},
             updated_at = CURRENT_TIMESTAMP
         WHERE site_id = #{siteId}
+    </update>
+
+    <update id="updateGeneralSettings">
+        UPDATE cms_site
+        SET site_name = #{site.siteName},
+            site_url = #{site.siteUrl},
+            tagline = #{site.tagline},
+            language = #{site.language},
+            time_zone = #{site.timezone},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE site_id = #{site.siteId}
     </update>
 
     <update id="updateSiteStatus">

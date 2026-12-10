@@ -71,6 +71,13 @@ CREATE TABLE IF NOT EXISTS cms_site (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE cms_site
+    ADD COLUMN IF NOT EXISTS tagline VARCHAR(160) NOT NULL DEFAULT '';
+ALTER TABLE cms_site
+    ADD COLUMN IF NOT EXISTS language VARCHAR(10) NOT NULL DEFAULT 'ko-KR';
+ALTER TABLE cms_site
+    ADD COLUMN IF NOT EXISTS time_zone VARCHAR(50) NOT NULL DEFAULT 'Asia/Seoul';
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_cms_site_single_default
     ON cms_site (is_default)
     WHERE is_default = TRUE;

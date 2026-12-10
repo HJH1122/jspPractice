@@ -5,6 +5,9 @@ public class CmsSite {
     private String siteId;
     private String siteName;
     private String siteUrl;
+    private String tagline;
+    private String language;
+    private String timezone;
     private String status;
     private boolean defaultSite;
 
@@ -30,6 +33,30 @@ public class CmsSite {
 
     public void setSiteUrl(String siteUrl) {
         this.siteUrl = siteUrl;
+    }
+
+    public String getTagline() {
+        return tagline;
+    }
+
+    public void setTagline(String tagline) {
+        this.tagline = tagline;
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
+    }
+
+    public String getTimezone() {
+        return timezone;
+    }
+
+    public void setTimezone(String timezone) {
+        this.timezone = timezone;
     }
 
     public String getStatus() {
