@@ -103,6 +103,11 @@ public class SiteController {
         return "redirect:/site/" + defaultSiteId() + "/settings";
     }
 
+    @GetMapping("/admin/settings")
+    public String adminSettings() {
+        return "admin-settings";
+    }
+
     @GetMapping("/site/{siteId}/settings")
     public String siteSettings(@PathVariable String siteId, Model model, HttpSession session) {
         CmsSite currentSite = requireSite(siteId);
