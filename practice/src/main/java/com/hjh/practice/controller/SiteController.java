@@ -108,11 +108,16 @@ public class SiteController {
         CmsSite currentSite = requireSite(siteId);
         session.setAttribute("selectedSiteId", siteId);
         model.addAttribute("sites", siteManagementService.getSites());
+        model.addAttribute("mediaItems", mediaService.findMedia(siteId, null, "이미지", "공개", "latest"));
         model.addAttribute("currentSite", currentSite);
         CmsSite settingsForm = model.containsAttribute("settingsForm")
                 ? (CmsSite) model.getAttribute("settingsForm")
                 : currentSite;
         model.addAttribute("settingsForm", settingsForm);
+        CmsSite brandingForm = model.containsAttribute("brandingForm")
+                ? (CmsSite) model.getAttribute("brandingForm")
+                : currentSite;
+        model.addAttribute("brandingForm", brandingForm);
         return "site-settings";
     }
 
@@ -130,6 +135,40 @@ public class SiteController {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
         }
         return "redirect:/site/" + siteId + "/settings";
+    }
+
+    @PostMapping("/site/{siteId}/settings/branding")
+    public String saveBranding(@PathVariable String siteId,
+                               @ModelAttribute("brandingForm") CmsSite brandingForm,
+                               RedirectAttributes redirectAttributes) {
+        requireSite(siteId);
+        try {
+            siteManagementService.updateBranding(siteId, brandingForm);
+            redirectAttributes.addFlashAttribute("message", "브랜딩 설정을 저장했습니다.");
+        } catch (IllegalArgumentException exception) {
+            brandingForm.setSiteId(siteId);
+            redirectAttributes.addFlashAttribute("brandingForm", brandingForm);
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/site/" + siteId + "/settings#branding";
+    }
+
+    @PostMapping("/site/{siteId}/settings/upload-image")
+    public ResponseEntity<Map<String, String>> uploadBrandingImage(
+            @PathVariable String siteId,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) String title) {
+        requireSite(siteId);
+        try {
+            CmsMedia uploaded = mediaService.uploadImage(siteId, file, title);
+            return ResponseEntity.ok(Map.of(
+                    "imageUrl", uploaded.getFileUrl(),
+                    "message", "이미지를 업로드했습니다."));
+        } catch (IOException | RuntimeException exception) {
+            String message = exception.getMessage();
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", message == null ? "이미지를 업로드하지 못했습니다." : message));
+        }
     }
 
     @PostMapping("/site/select/{siteId}")
@@ -643,7 +682,7 @@ public class SiteController {
 
     @GetMapping("/site/{siteId}/main-page/preview")
     public String previewMainPage(@PathVariable String siteId, Model model, HttpServletRequest request) {
-        requireSite(siteId);
+        CmsSite currentSite = requireSite(siteId);
         MainPageSettings settings = settingsService.getSettings(siteId);
         List<CmsPage> featuredPages = pageManagementService.findMainPages(siteId).stream()
                 .filter(page -> page.getStatus() == PageStatus.PUBLISHED)
@@ -655,6 +694,7 @@ public class SiteController {
                 .toList();
         List<CmsPost> recentPosts = postService.getPostList(siteId, "PUBLISHED", null, 1, 6);
 
+        model.addAttribute("currentSite", currentSite);
         model.addAttribute("settings", settings);
         model.addAttribute("sectionOrderItems", settingsService.getOrderedSections(settings.getSectionOrder()));
         model.addAttribute("visibleSectionItems", settingsService.getVisibleSections(settings.getVisibleSections()));
@@ -686,10 +726,11 @@ public class SiteController {
     public String publishedPage(@PathVariable String siteId,
                                 @PathVariable Long pageId,
                                 Model model) {
-        requireSite(siteId);
+        CmsSite currentSite = requireSite(siteId);
         CmsPage page = pageManagementService.findById(siteId, pageId)
                 .filter(item -> item.getStatus() == PageStatus.PUBLISHED)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("currentSite", currentSite);
         model.addAttribute("page", page);
         model.addAttribute("visitorPopups",
                 sitePopupService.getActivePopupsForPage(siteId, "PAGE", pageId));
@@ -701,11 +742,12 @@ public class SiteController {
     public String publishedPost(@PathVariable String siteId,
                                @RequestParam Long id,
                                Model model) {
-        requireSite(siteId);
+        CmsSite currentSite = requireSite(siteId);
         CmsPost post = postService.getPostById(siteId, id);
         if (post == null || !"PUBLISHED".equals(post.getStatus())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        model.addAttribute("currentSite", currentSite);
         model.addAttribute("post", post);
         model.addAttribute("comments", java.util.List.of());
         model.addAttribute("visitorPopups", sitePopupService.getActivePopupsForPage(siteId, "OTHER", null));

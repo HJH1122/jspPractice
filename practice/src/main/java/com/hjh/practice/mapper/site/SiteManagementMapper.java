@@ -21,6 +21,8 @@ public interface SiteManagementMapper {
 
     int updateGeneralSettings(@Param("site") CmsSite site);
 
+    int updateBranding(@Param("site") CmsSite site);
+
     int updateSiteStatus(@Param("siteId") String siteId, @Param("status") String status);
 
     int setDefaultSite(@Param("siteId") String siteId);

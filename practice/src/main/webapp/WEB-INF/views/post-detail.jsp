@@ -9,7 +9,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>${post.title} - 게시글 상세</title>
+    <title><c:out value="${post.title}"/> - <c:out value="${currentSite.siteName}"/></title>
+    <c:if test="${not empty currentSite.faviconUrl}">
+        <link rel="icon" href="<c:out value='${currentSite.faviconUrl}'/>">
+    </c:if>
 
     <style>
 

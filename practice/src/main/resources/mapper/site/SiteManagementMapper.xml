@@ -11,18 +11,20 @@
         <result property="tagline" column="tagline"/>
         <result property="language" column="language"/>
         <result property="timezone" column="time_zone"/>
+        <result property="logoUrl" column="logo_url"/>
+        <result property="faviconUrl" column="favicon_url"/>
         <result property="status" column="status"/>
         <result property="defaultSite" column="is_default"/>
     </resultMap>
 
     <select id="selectSites" resultMap="CmsSiteMap">
-        SELECT site_id, site_name, site_url, tagline, language, time_zone, status, is_default
+        SELECT site_id, site_name, site_url, tagline, language, time_zone, logo_url, favicon_url, status, is_default
         FROM cms_site
         ORDER BY is_default DESC, site_name ASC, site_id ASC
     </select>
 
     <select id="selectSite" resultMap="CmsSiteMap">
-        SELECT site_id, site_name, site_url, tagline, language, time_zone, status, is_default
+        SELECT site_id, site_name, site_url, tagline, language, time_zone, logo_url, favicon_url, status, is_default
         FROM cms_site
         WHERE site_id = #{siteId}
     </select>
@@ -61,6 +63,14 @@
             tagline = #{site.tagline},
             language = #{site.language},
             time_zone = #{site.timezone},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE site_id = #{site.siteId}
+    </update>
+
+    <update id="updateBranding">
+        UPDATE cms_site
+        SET logo_url = #{site.logoUrl},
+            favicon_url = #{site.faviconUrl},
             updated_at = CURRENT_TIMESTAMP
         WHERE site_id = #{site.siteId}
     </update>

@@ -77,6 +77,10 @@ ALTER TABLE cms_site
     ADD COLUMN IF NOT EXISTS language VARCHAR(10) NOT NULL DEFAULT 'ko-KR';
 ALTER TABLE cms_site
     ADD COLUMN IF NOT EXISTS time_zone VARCHAR(50) NOT NULL DEFAULT 'Asia/Seoul';
+ALTER TABLE cms_site
+    ADD COLUMN IF NOT EXISTS logo_url VARCHAR(500) NOT NULL DEFAULT '';
+ALTER TABLE cms_site
+    ADD COLUMN IF NOT EXISTS favicon_url VARCHAR(500) NOT NULL DEFAULT '';
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_cms_site_single_default
     ON cms_site (is_default)

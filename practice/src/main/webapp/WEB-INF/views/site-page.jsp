@@ -6,7 +6,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><c:out value="${page.title}"/> - Practice Site</title>
+    <title><c:out value="${page.title}"/> - <c:out value="${currentSite.siteName}"/></title>
+    <c:if test="${not empty currentSite.faviconUrl}">
+        <link rel="icon" href="<c:out value='${currentSite.faviconUrl}'/>">
+    </c:if>
     <style>
         * { box-sizing: border-box; }
 
@@ -24,10 +27,19 @@
         }
 
         .site-header a {
+            display: inline-flex;
+            align-items: center;
             color: #182d40;
             font-size: 19px;
             font-weight: 700;
             text-decoration: none;
+        }
+
+        .site-logo {
+            display: block;
+            max-width: 220px;
+            max-height: 48px;
+            object-fit: contain;
         }
 
         main {
@@ -69,7 +81,15 @@
 </head>
 <body>
 <header class="site-header">
-    <a href="${pageContext.request.contextPath}/site/main-page/preview">Practice Site</a>
+    <a href="${pageContext.request.contextPath}/site/${currentSite.siteId}/main-page/preview">
+        <c:choose>
+            <c:when test="${not empty currentSite.logoUrl}">
+                <img class="site-logo" src="<c:out value='${currentSite.logoUrl}'/>"
+                     alt="<c:out value='${currentSite.siteName}'/>">
+            </c:when>
+            <c:otherwise><c:out value="${currentSite.siteName}"/></c:otherwise>
+        </c:choose>
+    </a>
 </header>
 <main>
     <h1><c:out value="${page.title}"/></h1>
@@ -77,7 +97,7 @@
         <p class="summary"><c:out value="${page.summary}"/></p>
     </c:if>
     <article class="page-content">${page.content}</article>
-    <a class="back-link" href="${pageContext.request.contextPath}/site/main-page/preview">메인으로 돌아가기</a>
+    <a class="back-link" href="${pageContext.request.contextPath}/site/${currentSite.siteId}/main-page/preview">메인으로 돌아가기</a>
 </main>
 <%@ include file="site-popup-display.jspf" %>
 </body>

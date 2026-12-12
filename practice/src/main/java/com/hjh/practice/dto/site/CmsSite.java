@@ -8,6 +8,8 @@ public class CmsSite {
     private String tagline;
     private String language;
     private String timezone;
+    private String logoUrl;
+    private String faviconUrl;
     private String status;
     private boolean defaultSite;
 
@@ -57,6 +59,22 @@ public class CmsSite {
 
     public void setTimezone(String timezone) {
         this.timezone = timezone;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
+    }
+
+    public String getFaviconUrl() {
+        return faviconUrl;
+    }
+
+    public void setFaviconUrl(String faviconUrl) {
+        this.faviconUrl = faviconUrl;
     }
 
     public String getStatus() {

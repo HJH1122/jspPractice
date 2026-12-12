@@ -165,6 +165,19 @@
           AND (pg.content ILIKE CONCAT('%', #{storedFilename}, '%')
            OR pg.thumbnail_url ILIKE CONCAT('%', #{storedFilename}, '%')
           )
+        UNION ALL
+        SELECT 'SITE' AS usage_type,
+               '사이트 브랜딩' AS target_type_label,
+               NULL::BIGINT AS target_id,
+               s.site_name AS target_title,
+               s.site_id AS target_slug,
+               'ACTIVE' AS target_status,
+               CONCAT('/site/', s.site_id, '/settings#branding') AS target_url
+        FROM cms_site s
+        WHERE s.site_id = #{siteId}
+          AND (s.logo_url ILIKE CONCAT('%', #{storedFilename}, '%')
+           OR s.favicon_url ILIKE CONCAT('%', #{storedFilename}, '%')
+          )
     </select>
 
     <delete id="deleteMedia">

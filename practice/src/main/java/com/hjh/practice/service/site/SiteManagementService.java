@@ -105,6 +105,18 @@ public class SiteManagementService {
     }
 
     @Transactional
+    public void updateBranding(String siteId, CmsSite form) {
+        getSite(siteId);
+        CmsSite branding = new CmsSite();
+        branding.setSiteId(siteId);
+        branding.setLogoUrl(normalizeBrandingImageUrl(form.getLogoUrl()));
+        branding.setFaviconUrl(normalizeBrandingImageUrl(form.getFaviconUrl()));
+        if (siteManagementMapper.updateBranding(branding) != 1) {
+            throw new IllegalStateException("브랜딩 설정을 저장하지 못했습니다.");
+        }
+    }
+
+    @Transactional
     public String changeSiteStatus(String siteId, String status) {
         CmsSite site = getSite(siteId);
         if (status == null || !SITE_STATUSES.contains(status)) {
@@ -229,6 +241,18 @@ public class SiteManagementService {
         } catch (IllegalArgumentException ignored) {
         }
         throw new IllegalArgumentException("사이트 주소는 http 또는 https URL로 입력해 주세요.");
+    }
+
+    private String normalizeBrandingImageUrl(String value) {
+        String imageUrl = trim(value);
+        if (imageUrl.isEmpty()) {
+            return "";
+        }
+        if (imageUrl.length() <= 500
+                && imageUrl.matches("^/media/files/[A-Za-z0-9-]+\\.(?i:jpg|jpeg|png|gif|webp|svg)$")) {
+            return imageUrl;
+        }
+        throw new IllegalArgumentException("로고와 파비콘은 업로드한 이미지 파일을 사용해 주세요.");
     }
 
     private String trim(String value) {

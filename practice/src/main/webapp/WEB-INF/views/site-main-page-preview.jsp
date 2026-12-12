@@ -6,7 +6,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><c:out value="${settings.bannerTitle}"/> - Practice Site</title>
+    <title><c:out value="${settings.bannerTitle}"/> - <c:out value="${currentSite.siteName}"/></title>
+    <c:if test="${not empty currentSite.faviconUrl}">
+        <link rel="icon" href="<c:out value='${currentSite.faviconUrl}'/>">
+    </c:if>
     <style>
         :root {
             color-scheme: light;
@@ -31,9 +34,18 @@
         }
 
         .site-name {
+            display: flex;
+            align-items: center;
             color: #182d40;
             font-size: 20px;
             font-weight: 700;
+        }
+
+        .site-logo {
+            display: block;
+            max-width: 220px;
+            max-height: 48px;
+            object-fit: contain;
         }
 
         .site-nav {
@@ -214,7 +226,15 @@
 </head>
 <body>
 <header class="site-header">
-    <div class="site-name">Practice Site</div>
+    <div class="site-name">
+        <c:choose>
+            <c:when test="${not empty currentSite.logoUrl}">
+                <img class="site-logo" src="<c:out value='${currentSite.logoUrl}'/>"
+                     alt="<c:out value='${currentSite.siteName}'/>">
+            </c:when>
+            <c:otherwise><c:out value="${currentSite.siteName}"/></c:otherwise>
+        </c:choose>
+    </div>
     <nav class="site-nav" aria-label="사이트 메뉴">
         <span>소개</span>
         <span>콘텐츠</span>
@@ -393,7 +413,7 @@
     </section>
 </c:if>
 
-<footer class="site-footer">Practice Site</footer>
+<footer class="site-footer"><c:out value="${currentSite.siteName}"/></footer>
 <%@ include file="site-popup-display.jspf" %>
 </body>
 </html>
