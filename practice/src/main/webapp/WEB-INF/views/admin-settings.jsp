@@ -145,6 +145,11 @@
             font-size: 13px;
             line-height: 1.5;
         }
+        .notice.success {
+            border-color: #b8dfc5;
+            background: #effaf2;
+            color: #18743a;
+        }
         @media (max-width: 700px) {
             .topbar { align-items: flex-start; flex-direction: column; }
             .toolbar { justify-content: flex-start; }
@@ -238,43 +243,50 @@
             </div>
         </div>
 
-        <p class="notice" role="status">현재 화면은 UI 시안입니다. 입력한 내용과 스위치 상태는 저장되지 않습니다.</p>
+        <c:if test="${not empty message}">
+            <p class="notice success" role="status"><c:out value="${message}"/></p>
+        </c:if>
 
-        <form id="admin-settings-form" class="settings-grid" method="post" action="${adminSettingsUrl}">
+        <form id="admin-settings-form" class="settings-grid" method="post"
+              action="${pageContext.request.contextPath}/admin/settings/notifications">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
             <section class="panel" aria-labelledby="notification-title">
                 <div class="panel-header">
                     <h3 class="section-title" id="notification-title">알림 설정</h3>
-                    <p class="section-desc">관리자에게 표시할 운영 알림 항목을 선택합니다.</p>
+                    <p class="section-desc">대시보드 작업 알림에 표시할 항목을 선택합니다.</p>
                 </div>
                 <div class="form-grid">
                     <div class="field full">
                         <div class="toggle-row">
                             <div class="toggle-copy">
-                                <strong>새 댓글 알림</strong>
-                                <span>새 댓글이 등록되면 알림을 표시합니다.</span>
+                                <strong>댓글 알림</strong>
+                                <span>등록된 댓글 수를 대시보드 작업 알림에 표시합니다.</span>
                             </div>
                             <label class="toggle">
-                                <input type="checkbox" name="commentNotifications" checked>
+                                <input type="checkbox" name="commentNotifications"
+                                       <c:if test="${notificationSettings.commentNotifications}">checked</c:if>>
                                 <span class="toggle-track"></span>
                             </label>
                         </div>
                         <div class="toggle-row">
                             <div class="toggle-copy">
-                                <strong>콘텐츠 발행 알림</strong>
-                                <span>콘텐츠 발행 및 예약 발행 결과를 알립니다.</span>
+                                <strong>예약 발행 알림</strong>
+                                <span>발행 예정 콘텐츠가 있으면 대시보드에 표시합니다.</span>
                             </div>
                             <label class="toggle">
-                                <input type="checkbox" name="publishingNotifications" checked>
+                                <input type="checkbox" name="publishingNotifications"
+                                       <c:if test="${notificationSettings.publishingNotifications}">checked</c:if>>
                                 <span class="toggle-track"></span>
                             </label>
                         </div>
                         <div class="toggle-row">
                             <div class="toggle-copy">
-                                <strong>미디어 업로드 알림</strong>
-                                <span>미디어 업로드 결과를 알립니다.</span>
+                                <strong>미디어 알림</strong>
+                                <span>미디어가 없으면 대시보드에 업로드 안내를 표시합니다.</span>
                             </div>
                             <label class="toggle">
-                                <input type="checkbox" name="mediaNotifications">
+                                <input type="checkbox" name="mediaNotifications"
+                                       <c:if test="${notificationSettings.mediaNotifications}">checked</c:if>>
                                 <span class="toggle-track"></span>
                             </label>
                         </div>
@@ -299,9 +311,6 @@
         });
     });
 
-    document.getElementById("admin-settings-form").addEventListener("submit", function (event) {
-        event.preventDefault();
-    });
 </script>
 </body>
 </html>

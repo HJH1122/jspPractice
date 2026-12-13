@@ -1,11 +1,16 @@
 package com.hjh.practice.controller;
 
+import com.hjh.practice.dto.admin.AdminNotificationSettings;
 import com.hjh.practice.dto.page.CmsPage;
 import com.hjh.practice.dto.post.CmsPost;
+import com.hjh.practice.service.admin.AdminNotificationSettingsService;
+import com.hjh.practice.service.comment.CommentService;
 import com.hjh.practice.service.media.MediaService;
 import com.hjh.practice.service.page.PageManagementService;
 import com.hjh.practice.service.page.PageStatus;
 import com.hjh.practice.service.post.PostService;
+import com.hjh.practice.service.site.SiteManagementService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -18,8 +23,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import com.hjh.practice.service.site.SiteManagementService;
-import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class HomeController {
@@ -28,15 +31,21 @@ public class HomeController {
     private final PostService postService;
     private final MediaService mediaService;
     private final SiteManagementService siteManagementService;
+    private final AdminNotificationSettingsService adminNotificationSettingsService;
+    private final CommentService commentService;
 
     public HomeController(PageManagementService pageManagementService,
                           PostService postService,
                           MediaService mediaService,
-                          SiteManagementService siteManagementService) {
+                          SiteManagementService siteManagementService,
+                          AdminNotificationSettingsService adminNotificationSettingsService,
+                          CommentService commentService) {
         this.pageManagementService = pageManagementService;
         this.postService = postService;
         this.mediaService = mediaService;
         this.siteManagementService = siteManagementService;
+        this.adminNotificationSettingsService = adminNotificationSettingsService;
+        this.commentService = commentService;
     }
 
     @GetMapping("/")
@@ -50,8 +59,10 @@ public class HomeController {
     }
 
     @GetMapping("/main")
-    public String home(Model model, HttpSession session) {
+    public String home(Model model, HttpSession session, Authentication authentication) {
         String siteId = resolveSiteId(session);
+        AdminNotificationSettings notificationSettings =
+                adminNotificationSettingsService.getSettings(authentication.getName());
         int totalPageCount = pageManagementService.countAll(siteId);
         int totalPostCount = postService.getTotalCount(siteId);
         int scheduledCount = pageManagementService.countByStatus(siteId, PageStatus.SCHEDULED)
@@ -64,7 +75,8 @@ public class HomeController {
         List<Map<String, Object>> recentEditedContent = buildRecentEditedContent(siteId);
         model.addAttribute("recentEditedContent", recentEditedContent);
 
-        List<Map<String, Object>> taskNotifications = buildTaskNotifications(siteId, scheduledCount);
+        List<Map<String, Object>> taskNotifications =
+                buildTaskNotifications(siteId, scheduledCount, notificationSettings);
         model.addAttribute("taskNotifications", taskNotifications);
 
         return "home";
@@ -133,15 +145,25 @@ public class HomeController {
         return recentItems;
     }
 
-    private List<Map<String, Object>> buildTaskNotifications(String siteId, int scheduledCount) {
+    private List<Map<String, Object>> buildTaskNotifications(
+            String siteId,
+            int scheduledCount,
+            AdminNotificationSettings notificationSettings) {
         List<Map<String, Object>> notifications = new ArrayList<>();
 
         int mediaCount = mediaService.countMedia(siteId, null, null, null);
-        if (mediaCount == 0) {
+        if (notificationSettings.isMediaNotifications() && mediaCount == 0) {
             notifications.add(notification("새 이미지 업로드 필요", "대표 섹션용 썸네일을 갱신하세요."));
         }
 
-        if (scheduledCount > 0) {
+        if (notificationSettings.isCommentNotifications()) {
+            int commentCount = commentService.countAllComments();
+            if (commentCount > 0) {
+                notifications.add(notification("댓글 확인", "등록된 댓글이 " + commentCount + "건 있습니다."));
+            }
+        }
+
+        if (notificationSettings.isPublishingNotifications() && scheduledCount > 0) {
             notifications.add(notification("예약 발행 확인",
                     "발행 예정 콘텐츠가 " + scheduledCount + "건 있습니다."));
         }

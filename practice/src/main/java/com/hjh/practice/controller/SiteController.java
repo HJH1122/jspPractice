@@ -1,5 +1,6 @@
 package com.hjh.practice.controller;
 
+import com.hjh.practice.dto.admin.AdminNotificationSettings;
 import com.hjh.practice.dto.media.CmsMedia;
 import com.hjh.practice.dto.page.CmsPage;
 import com.hjh.practice.dto.post.CmsPost;
@@ -9,6 +10,7 @@ import com.hjh.practice.dto.site.SiteBanner;
 import com.hjh.practice.dto.site.SiteMenu;
 import com.hjh.practice.dto.site.SitePopup;
 import com.hjh.practice.service.media.MediaService;
+import com.hjh.practice.service.admin.AdminNotificationSettingsService;
 import com.hjh.practice.service.page.PageManagementService;
 import com.hjh.practice.service.page.PageStatus;
 import com.hjh.practice.service.post.PostService;
@@ -21,6 +23,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,6 +51,7 @@ public class SiteController {
     private final SiteManagementService siteManagementService;
     private final SiteMenuService siteMenuService;
     private final SitePopupService sitePopupService;
+    private final AdminNotificationSettingsService adminNotificationSettingsService;
 
     public SiteController(MainPageSettingsService settingsService,
                           MediaService mediaService,
@@ -56,7 +60,8 @@ public class SiteController {
                           SiteBannerService siteBannerService,
                           SiteManagementService siteManagementService,
                           SiteMenuService siteMenuService,
-                          SitePopupService sitePopupService) {
+                          SitePopupService sitePopupService,
+                          AdminNotificationSettingsService adminNotificationSettingsService) {
         this.settingsService = settingsService;
         this.mediaService = mediaService;
         this.pageManagementService = pageManagementService;
@@ -65,6 +70,7 @@ public class SiteController {
         this.siteManagementService = siteManagementService;
         this.siteMenuService = siteMenuService;
         this.sitePopupService = sitePopupService;
+        this.adminNotificationSettingsService = adminNotificationSettingsService;
     }
 
     @GetMapping("/site/main-page")
@@ -104,8 +110,20 @@ public class SiteController {
     }
 
     @GetMapping("/admin/settings")
-    public String adminSettings() {
+    public String adminSettings(Model model, Authentication authentication) {
+        model.addAttribute("notificationSettings",
+                adminNotificationSettingsService.getSettings(authentication.getName()));
         return "admin-settings";
+    }
+
+    @PostMapping("/admin/settings/notifications")
+    public String saveAdminNotificationSettings(
+            @ModelAttribute("notificationSettings") AdminNotificationSettings notificationSettings,
+            Authentication authentication,
+            RedirectAttributes redirectAttributes) {
+        adminNotificationSettingsService.saveSettings(authentication.getName(), notificationSettings);
+        redirectAttributes.addFlashAttribute("message", "알림 설정을 저장했습니다.");
+        return "redirect:/admin/settings";
     }
 
     @GetMapping("/site/{siteId}/settings")

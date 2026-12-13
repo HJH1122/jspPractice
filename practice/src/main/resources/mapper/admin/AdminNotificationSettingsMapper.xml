@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.hjh.practice.mapper.admin.AdminNotificationSettingsMapper">
+    <resultMap id="AdminNotificationSettingsMap" type="com.hjh.practice.dto.admin.AdminNotificationSettings">
+        <id property="username" column="username"/>
+        <result property="commentNotifications" column="comment_notifications"/>
+        <result property="publishingNotifications" column="publishing_notifications"/>
+        <result property="mediaNotifications" column="media_notifications"/>
+    </resultMap>
+
+    <select id="selectSettings" resultMap="AdminNotificationSettingsMap">
+        SELECT username, comment_notifications, publishing_notifications, media_notifications
+        FROM cms_admin_notification_settings
+        WHERE username = #{username}
+    </select>
+
+    <insert id="saveSettings">
+        INSERT INTO cms_admin_notification_settings (
+            username, comment_notifications, publishing_notifications, media_notifications, updated_at
+        ) VALUES (
+            #{settings.username}, #{settings.commentNotifications},
+            #{settings.publishingNotifications}, #{settings.mediaNotifications}, CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (username) DO UPDATE
+        SET comment_notifications = EXCLUDED.comment_notifications,
+            publishing_notifications = EXCLUDED.publishing_notifications,
+            media_notifications = EXCLUDED.media_notifications,
+            updated_at = CURRENT_TIMESTAMP
+    </insert>
+</mapper>

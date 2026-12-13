@@ -61,6 +61,14 @@ CREATE INDEX IF NOT EXISTS idx_cms_comment_status ON cms_comment(status);
 CREATE INDEX IF NOT EXISTS idx_cms_comment_created_at ON cms_comment(created_at);
 CREATE INDEX IF NOT EXISTS idx_cms_comment_report_comment_id ON cms_comment_report(comment_id);
 
+CREATE TABLE IF NOT EXISTS cms_admin_notification_settings (
+    username VARCHAR(255) PRIMARY KEY,
+    comment_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+    publishing_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+    media_notifications BOOLEAN NOT NULL DEFAULT FALSE,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS cms_site (
     site_id VARCHAR(50) PRIMARY KEY,
     site_name VARCHAR(100) NOT NULL,
