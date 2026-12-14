@@ -116,6 +116,11 @@ public class SiteController {
         return "admin-settings";
     }
 
+    @GetMapping("/admin/system-settings")
+    public String systemSettings() {
+        return "system-settings";
+    }
+
     @PostMapping("/admin/settings/notifications")
     public String saveAdminNotificationSettings(
             @ModelAttribute("notificationSettings") AdminNotificationSettings notificationSettings,

@@ -328,7 +328,7 @@
                 <ul class="menu-submenu" id="menu-settings" hidden>
                     <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/settings">사이트 설정</a></li>
                     <li><a class="menu-leaf" href="${pageContext.request.contextPath}/admin/settings">관리자 설정</a></li>
-                    <li><span class="menu-leaf menu-leaf-unavailable">시스템 설정</span></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/admin/system-settings">시스템 설정</a></li>
                 </ul>
             </div>
         </nav>
