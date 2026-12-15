@@ -98,6 +98,16 @@
             font-size: 13px;
             line-height: 1.5;
         }
+        .notice.success {
+            border-color: #b8dfc5;
+            background: #effaf2;
+            color: #18743a;
+        }
+        .notice.error {
+            border-color: #e6b8b8;
+            background: #fff3f3;
+            color: #9b2525;
+        }
         .form-actions {
             display: flex;
             justify-content: flex-end;
@@ -126,7 +136,7 @@
 <div class="layout">
     <aside class="sidebar">
         <div class="brand">
-            <h1 class="brand-title"><a href="${mainUrl}" style="color:inherit;text-decoration:none;">Practice CMS</a></h1>
+            <h1 class="brand-title"><a href="${mainUrl}" style="color:inherit;text-decoration:none;"><c:out value="${systemName}"/></a></h1>
             <p class="brand-subtitle">WordPress 스타일 관리 화면</p>
         </div>
         <nav class="menu" aria-label="관리 메뉴">
@@ -193,11 +203,17 @@
             </div>
             <div class="toolbar">
                 <a class="button" href="${mainUrl}">대시보드</a>
-                <button class="button primary" type="button" disabled>저장 기능 준비 중</button>
+                <button class="button primary" type="submit" form="system-general-settings-form">일반 설정 저장</button>
             </div>
         </div>
 
-        <p class="notice" role="status">현재는 화면 UI만 제공됩니다. 입력한 설정은 저장되거나 시스템에 적용되지 않습니다.</p>
+        <c:if test="${not empty message}">
+            <p class="notice success" role="status"><c:out value="${message}"/></p>
+        </c:if>
+        <c:if test="${not empty error}">
+            <p class="notice error" role="alert"><c:out value="${error}"/></p>
+        </c:if>
+        <p class="notice" role="status">일반 설정은 저장됩니다. 업로드 설정은 아직 화면 시안이며 저장·적용되지 않습니다.</p>
 
         <div class="settings-grid">
             <section class="panel" aria-labelledby="general-title">
@@ -205,29 +221,36 @@
                     <h3 class="section-title" id="general-title">일반 설정</h3>
                     <p class="section-desc">관리자 시스템에서 사용할 기본 이름과 표시 환경을 설정합니다.</p>
                 </div>
-                <div class="form-grid">
+                <form id="system-general-settings-form" class="form-grid" method="post"
+                      action="${pageContext.request.contextPath}/admin/system-settings/general">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
                     <div class="field">
                         <label for="system-name">시스템 이름</label>
-                        <input id="system-name" type="text" value="Practice CMS">
-                        <span class="field-hint">관리 화면의 시스템 이름으로 표시됩니다.</span>
+                        <input id="system-name" name="systemName" type="text" maxlength="100" required
+                               value="<c:out value='${systemSettings.systemName}'/>">
+                        <span class="field-hint">관리 화면에 표시할 이름입니다. 최대 100자까지 입력할 수 있습니다.</span>
                     </div>
                     <div class="field">
                         <label for="default-language">기본 언어</label>
-                        <select id="default-language">
-                            <option value="ko-KR" selected>한국어</option>
-                            <option value="en-US">English</option>
+                        <select id="default-language" name="defaultLanguage" required>
+                            <option value="ko-KR" <c:if test="${systemSettings.defaultLanguage == 'ko-KR'}">selected</c:if>>한국어</option>
+                            <option value="en-US" <c:if test="${systemSettings.defaultLanguage == 'en-US'}">selected</c:if>>English</option>
                         </select>
-                        <span class="field-hint">관리 화면의 기본 표시 언어입니다.</span>
+                        <span class="field-hint">새로 등록하는 사이트의 기본 언어로 사용됩니다. 기존 사이트와 관리 화면 번역에는 적용되지 않습니다.</span>
                     </div>
                     <div class="field">
                         <label for="default-timezone">기본 시간대</label>
-                        <select id="default-timezone">
-                            <option value="Asia/Seoul" selected>서울 (Asia/Seoul)</option>
-                            <option value="UTC">협정 세계시 (UTC)</option>
+                        <select id="default-timezone" name="defaultTimezone" required>
+                            <option value="Asia/Seoul" <c:if test="${systemSettings.defaultTimezone == 'Asia/Seoul'}">selected</c:if>>서울 (Asia/Seoul)</option>
+                            <option value="UTC" <c:if test="${systemSettings.defaultTimezone == 'UTC'}">selected</c:if>>협정 세계시 (UTC)</option>
                         </select>
-                        <span class="field-hint">시스템에서 날짜와 시간을 표시할 때 사용할 시간대입니다.</span>
+                        <span class="field-hint">새로 등록하는 사이트의 기본 시간대로 사용됩니다. 기존 사이트의 시간대는 변경되지 않습니다.</span>
                     </div>
-                </div>
+                    <div class="form-actions">
+                        <button class="button" type="reset">초기화</button>
+                        <button class="button primary" type="submit">일반 설정 저장</button>
+                    </div>
+                </form>
             </section>
 
             <section class="panel" aria-labelledby="upload-title">

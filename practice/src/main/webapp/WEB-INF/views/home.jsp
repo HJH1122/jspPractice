@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Practice CMS</title>
+    <title><c:out value="${systemName}"/></title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/common.css">
     <style>
         .stats {
@@ -205,7 +205,7 @@
 <div class="layout">
     <aside class="sidebar">
         <div class="brand">
-            <h1 class="brand-title"><a href="${pageContext.request.contextPath}/main" style="color: inherit; text-decoration: none;">Practice CMS</a></h1>
+            <h1 class="brand-title"><a href="${pageContext.request.contextPath}/main" style="color: inherit; text-decoration: none;"><c:out value="${systemName}"/></a></h1>
             <p class="brand-subtitle">WordPress 스타일 관리 화면</p>
         </div>
         <nav class="menu" aria-label="관리 메뉴">

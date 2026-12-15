@@ -1,6 +1,7 @@
 package com.hjh.practice.controller;
 
 import com.hjh.practice.dto.admin.AdminNotificationSettings;
+import com.hjh.practice.dto.admin.AdminSystemSettings;
 import com.hjh.practice.dto.media.CmsMedia;
 import com.hjh.practice.dto.page.CmsPage;
 import com.hjh.practice.dto.post.CmsPost;
@@ -11,6 +12,7 @@ import com.hjh.practice.dto.site.SiteMenu;
 import com.hjh.practice.dto.site.SitePopup;
 import com.hjh.practice.service.media.MediaService;
 import com.hjh.practice.service.admin.AdminNotificationSettingsService;
+import com.hjh.practice.service.admin.AdminSystemSettingsService;
 import com.hjh.practice.service.page.PageManagementService;
 import com.hjh.practice.service.page.PageStatus;
 import com.hjh.practice.service.post.PostService;
@@ -52,6 +54,7 @@ public class SiteController {
     private final SiteMenuService siteMenuService;
     private final SitePopupService sitePopupService;
     private final AdminNotificationSettingsService adminNotificationSettingsService;
+    private final AdminSystemSettingsService adminSystemSettingsService;
 
     public SiteController(MainPageSettingsService settingsService,
                           MediaService mediaService,
@@ -61,7 +64,8 @@ public class SiteController {
                           SiteManagementService siteManagementService,
                           SiteMenuService siteMenuService,
                           SitePopupService sitePopupService,
-                          AdminNotificationSettingsService adminNotificationSettingsService) {
+                          AdminNotificationSettingsService adminNotificationSettingsService,
+                          AdminSystemSettingsService adminSystemSettingsService) {
         this.settingsService = settingsService;
         this.mediaService = mediaService;
         this.pageManagementService = pageManagementService;
@@ -71,6 +75,7 @@ public class SiteController {
         this.siteMenuService = siteMenuService;
         this.sitePopupService = sitePopupService;
         this.adminNotificationSettingsService = adminNotificationSettingsService;
+        this.adminSystemSettingsService = adminSystemSettingsService;
     }
 
     @GetMapping("/site/main-page")
@@ -117,8 +122,25 @@ public class SiteController {
     }
 
     @GetMapping("/admin/system-settings")
-    public String systemSettings() {
+    public String systemSettings(Model model) {
+        if (!model.containsAttribute("systemSettings")) {
+            model.addAttribute("systemSettings", adminSystemSettingsService.getSettings());
+        }
         return "system-settings";
+    }
+
+    @PostMapping("/admin/system-settings/general")
+    public String saveAdminSystemSettings(
+            @ModelAttribute("systemSettings") AdminSystemSettings systemSettings,
+            RedirectAttributes redirectAttributes) {
+        try {
+            adminSystemSettingsService.saveSettings(systemSettings);
+            redirectAttributes.addFlashAttribute("message", "일반 설정을 저장했습니다.");
+        } catch (IllegalArgumentException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+            redirectAttributes.addFlashAttribute("systemSettings", systemSettings);
+        }
+        return "redirect:/admin/system-settings";
     }
 
     @PostMapping("/admin/settings/notifications")

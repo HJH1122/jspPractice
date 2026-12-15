@@ -42,8 +42,13 @@
     </select>
 
     <insert id="insertSite" parameterType="com.hjh.practice.dto.site.CmsSite">
-        INSERT INTO cms_site (site_id, site_name, site_url, status, is_default, updated_at)
-        VALUES (#{siteId}, #{siteName}, #{siteUrl}, #{status}, #{defaultSite}, CURRENT_TIMESTAMP)
+        INSERT INTO cms_site (
+            site_id, site_name, site_url, language, time_zone, status, is_default, updated_at
+        )
+        VALUES (
+            #{siteId}, #{siteName}, #{siteUrl}, #{language}, #{timezone}, #{status}, #{defaultSite},
+            CURRENT_TIMESTAMP
+        )
     </insert>
 
     <update id="updateSite" parameterType="com.hjh.practice.dto.site.CmsSite">

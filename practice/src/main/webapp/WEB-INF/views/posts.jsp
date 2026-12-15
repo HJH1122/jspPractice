@@ -539,7 +539,7 @@
 
     <aside class="sidebar">
         <div class="brand">
-            <h1 class="brand-title"><a href="${pageContext.request.contextPath}/main" style="color: inherit; text-decoration: none;">Practice CMS</a></h1>
+            <h1 class="brand-title"><a href="${pageContext.request.contextPath}/main" style="color: inherit; text-decoration: none;"><c:out value="${systemName}"/></a></h1>
             <p class="brand-subtitle">
                 WordPress 스타일 관리 화면
             </p>

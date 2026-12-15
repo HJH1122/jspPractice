@@ -1,7 +1,9 @@
 package com.hjh.practice.service.site;
 
+import com.hjh.practice.dto.admin.AdminSystemSettings;
 import com.hjh.practice.dto.site.CmsSite;
 import com.hjh.practice.mapper.site.SiteManagementMapper;
+import com.hjh.practice.service.admin.AdminSystemSettingsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,13 +22,16 @@ public class SiteManagementService {
     private final SiteManagementMapper siteManagementMapper;
     private final SiteMenuService siteMenuService;
     private final MainPageSettingsService mainPageSettingsService;
+    private final AdminSystemSettingsService adminSystemSettingsService;
 
     public SiteManagementService(SiteManagementMapper siteManagementMapper,
                                  SiteMenuService siteMenuService,
-                                 MainPageSettingsService mainPageSettingsService) {
+                                 MainPageSettingsService mainPageSettingsService,
+                                 AdminSystemSettingsService adminSystemSettingsService) {
         this.siteManagementMapper = siteManagementMapper;
         this.siteMenuService = siteMenuService;
         this.mainPageSettingsService = mainPageSettingsService;
+        this.adminSystemSettingsService = adminSystemSettingsService;
     }
 
     public List<CmsSite> getSites() {
@@ -49,6 +54,9 @@ public class SiteManagementService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("기본 사이트를 찾을 수 없습니다."));
         CmsSite site = normalizeAndValidate(form, null);
+        AdminSystemSettings systemSettings = adminSystemSettingsService.getSettings();
+        site.setLanguage(systemSettings.getDefaultLanguage());
+        site.setTimezone(systemSettings.getDefaultTimezone());
         site.setSiteId(UUID.randomUUID().toString().replace("-", ""));
         saveSite(site, true);
         siteMenuService.copyMenus(templateSiteId, site.getSiteId());

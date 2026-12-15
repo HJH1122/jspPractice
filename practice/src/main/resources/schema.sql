@@ -69,6 +69,18 @@ CREATE TABLE IF NOT EXISTS cms_admin_notification_settings (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS cms_admin_system_settings (
+    id SMALLINT PRIMARY KEY CHECK (id = 1),
+    system_name VARCHAR(100) NOT NULL DEFAULT 'Practice CMS',
+    default_language VARCHAR(10) NOT NULL DEFAULT 'ko-KR',
+    default_timezone VARCHAR(50) NOT NULL DEFAULT 'Asia/Seoul',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO cms_admin_system_settings (id, system_name, default_language, default_timezone)
+VALUES (1, 'Practice CMS', 'ko-KR', 'Asia/Seoul')
+ON CONFLICT (id) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS cms_site (
     site_id VARCHAR(50) PRIMARY KEY,
     site_name VARCHAR(100) NOT NULL,
