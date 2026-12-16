@@ -104,7 +104,8 @@
         <include refid="PageColumns"/>
         FROM cms_page p
         LEFT JOIN cms_page parent ON parent.site_id = p.site_id AND parent.id = p.parent_id
-        WHERE p.status = 'SCHEDULED'
+        WHERE p.site_id = #{siteId}
+          AND p.status = 'SCHEDULED'
           AND p.published_at IS NOT NULL
           AND p.published_at &lt;= #{now}
         ORDER BY p.published_at ASC, p.id ASC

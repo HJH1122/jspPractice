@@ -5,9 +5,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.hjh.practice.dto.page.CmsPage;
+import com.hjh.practice.dto.site.CmsSite;
 import com.hjh.practice.mapper.page.PageMapper;
+import com.hjh.practice.mapper.site.SiteManagementMapper;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -17,9 +20,11 @@ import java.util.Optional;
 public class PageManagementService {
 
     private final PageMapper pageMapper;
+    private final SiteManagementMapper siteManagementMapper;
 
-    public PageManagementService(PageMapper pageMapper) {
+    public PageManagementService(PageMapper pageMapper, SiteManagementMapper siteManagementMapper) {
         this.pageMapper = pageMapper;
+        this.siteManagementMapper = siteManagementMapper;
     }
 
     @PostConstruct
@@ -28,10 +33,11 @@ public class PageManagementService {
             return;
         }
 
-        saveSeed("회사 소개", "about-us", "관리자", PageStatus.PUBLISHED, 1, null, LocalDateTime.now(), "회사 소개 페이지입니다.", "회사 소개 본문");
-        saveSeed("서비스 안내", "services", "관리자", PageStatus.PUBLISHED, 2, null, LocalDateTime.now(), "서비스 안내 페이지입니다.", "서비스 안내 본문");
+        LocalDateTime siteNow = LocalDateTime.now(getSiteZoneId("default"));
+        saveSeed("회사 소개", "about-us", "관리자", PageStatus.PUBLISHED, 1, null, siteNow, "회사 소개 페이지입니다.", "회사 소개 본문");
+        saveSeed("서비스 안내", "services", "관리자", PageStatus.PUBLISHED, 2, null, siteNow, "서비스 안내 페이지입니다.", "서비스 안내 본문");
         saveSeed("문의하기", "contact", "운영팀", PageStatus.DRAFT, 3, null, null, "문의 폼 안내 페이지입니다.", "문의하기 본문");
-        saveSeed("이벤트 페이지", "events", "운영팀", PageStatus.SCHEDULED, 4, null, LocalDateTime.now().plusMinutes(5), "이벤트 상세 안내 페이지입니다.", "이벤트 페이지 본문");
+        saveSeed("이벤트 페이지", "events", "운영팀", PageStatus.SCHEDULED, 4, null, siteNow.plusMinutes(5), "이벤트 상세 안내 페이지입니다.", "이벤트 페이지 본문");
     }
 
     public List<CmsPage> findPages(String siteId, String query, String status, int page, int size) {
@@ -83,11 +89,12 @@ public class PageManagementService {
         target.setSortOrder(form.getSortOrder() == null ? nextSortOrder(siteId) : form.getSortOrder());
         PageStatus targetStatus = form.getStatus() == null ? PageStatus.DRAFT : form.getStatus();
         target.setStatus(targetStatus);
+        LocalDateTime siteNow = LocalDateTime.now(getSiteZoneId(siteId));
 
         if (targetStatus == PageStatus.SCHEDULED) {
-            target.setPublishedAt(form.getPublishedAt() == null ? LocalDateTime.now() : form.getPublishedAt());
+            target.setPublishedAt(form.getPublishedAt() == null ? siteNow : form.getPublishedAt());
         } else if (targetStatus == PageStatus.PUBLISHED && (existing == null || existing.getStatus() != PageStatus.PUBLISHED)) {
-            target.setPublishedAt(LocalDateTime.now());
+            target.setPublishedAt(siteNow);
         }
 
         target.setMainPage(Boolean.TRUE.equals(form.getMainPage()));
@@ -104,10 +111,21 @@ public class PageManagementService {
 
     public int publishScheduledPages() {
         int publishedCount = 0;
-        for (CmsPage scheduledPage : pageMapper.selectScheduledPagesToPublish(LocalDateTime.now())) {
-            publishedCount += pageMapper.publishScheduledPage(scheduledPage.getId());
+        for (CmsSite site : siteManagementMapper.selectSites()) {
+            LocalDateTime siteNow = LocalDateTime.now(getSiteZoneId(site.getSiteId()));
+            for (CmsPage scheduledPage : pageMapper.selectScheduledPagesToPublish(site.getSiteId(), siteNow)) {
+                publishedCount += pageMapper.publishScheduledPage(scheduledPage.getId());
+            }
         }
         return publishedCount;
+    }
+
+    private ZoneId getSiteZoneId(String siteId) {
+        CmsSite site = siteManagementMapper.selectSite(siteId);
+        if (site == null || site.getTimezone() == null || site.getTimezone().isBlank()) {
+            throw new IllegalStateException("사이트 시간대 설정을 확인할 수 없습니다: " + siteId);
+        }
+        return ZoneId.of(site.getTimezone());
     }
 
     public void delete(String siteId, Long id) {

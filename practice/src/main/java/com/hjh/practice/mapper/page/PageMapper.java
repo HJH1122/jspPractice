@@ -13,7 +13,9 @@ public interface PageMapper {
 
     List<CmsPage> selectAllPages(@Param("siteId") String siteId);
 
-    List<CmsPage> selectScheduledPagesToPublish(@Param("now") LocalDateTime now);
+    List<CmsPage> selectScheduledPagesToPublish(
+            @Param("siteId") String siteId,
+            @Param("now") LocalDateTime now);
 
     CmsPage selectPageById(@Param("siteId") String siteId, @Param("id") Long id);
 

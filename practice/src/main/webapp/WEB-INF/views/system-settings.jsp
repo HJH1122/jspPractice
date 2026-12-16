@@ -203,7 +203,7 @@
             </div>
             <div class="toolbar">
                 <a class="button" href="${mainUrl}">대시보드</a>
-                <button class="button primary" type="submit" form="system-general-settings-form">일반 설정 저장</button>
+                <button class="button primary" type="submit" form="system-settings-form">설정 저장</button>
             </div>
         </div>
 
@@ -213,17 +213,17 @@
         <c:if test="${not empty error}">
             <p class="notice error" role="alert"><c:out value="${error}"/></p>
         </c:if>
-        <p class="notice" role="status">일반 설정은 저장됩니다. 업로드 설정은 아직 화면 시안이며 저장·적용되지 않습니다.</p>
+        <p class="notice" role="status">기본 시간대는 새 사이트의 기본값으로 사용됩니다. 업로드 크기와 허용 형식은 모든 사이트의 업로드에 적용됩니다.</p>
 
-        <div class="settings-grid">
+        <form id="system-settings-form" class="settings-grid" method="post"
+              action="${pageContext.request.contextPath}/admin/system-settings/general">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
             <section class="panel" aria-labelledby="general-title">
                 <div class="panel-header">
                     <h3 class="section-title" id="general-title">일반 설정</h3>
                     <p class="section-desc">관리자 시스템에서 사용할 기본 이름과 표시 환경을 설정합니다.</p>
                 </div>
-                <form id="system-general-settings-form" class="form-grid" method="post"
-                      action="${pageContext.request.contextPath}/admin/system-settings/general">
-                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                <div class="form-grid">
                     <div class="field">
                         <label for="system-name">시스템 이름</label>
                         <input id="system-name" name="systemName" type="text" maxlength="100" required
@@ -244,13 +244,9 @@
                             <option value="Asia/Seoul" <c:if test="${systemSettings.defaultTimezone == 'Asia/Seoul'}">selected</c:if>>서울 (Asia/Seoul)</option>
                             <option value="UTC" <c:if test="${systemSettings.defaultTimezone == 'UTC'}">selected</c:if>>협정 세계시 (UTC)</option>
                         </select>
-                        <span class="field-hint">새로 등록하는 사이트의 기본 시간대로 사용됩니다. 기존 사이트의 시간대는 변경되지 않습니다.</span>
+                        <span class="field-hint">새 사이트의 기본값입니다. 예약 발행과 팝업 노출 시간은 각 사이트 시간대 기준으로 처리되며, 기존 사이트 설정은 유지됩니다.</span>
                     </div>
-                    <div class="form-actions">
-                        <button class="button" type="reset">초기화</button>
-                        <button class="button primary" type="submit">일반 설정 저장</button>
-                    </div>
-                </form>
+                </div>
             </section>
 
             <section class="panel" aria-labelledby="upload-title">
@@ -261,27 +257,44 @@
                 <div class="form-grid">
                     <div class="field">
                         <label for="max-upload-size">최대 업로드 크기</label>
-                        <select id="max-upload-size">
-                            <option value="10" selected>10 MB</option>
-                            <option value="20">20 MB</option>
-                            <option value="50">50 MB</option>
+                        <select id="max-upload-size" name="maxUploadSizeMb" required>
+                            <option value="10" <c:if test="${systemSettings.maxUploadSizeMb == 10}">selected</c:if>>10 MB</option>
+                            <option value="20" <c:if test="${systemSettings.maxUploadSizeMb == 20}">selected</c:if>>20 MB</option>
+                            <option value="50" <c:if test="${systemSettings.maxUploadSizeMb == 50}">selected</c:if>>50 MB</option>
                         </select>
                         <span class="field-hint">파일 한 개당 허용할 최대 크기입니다.</span>
                     </div>
                     <div class="field full">
                         <span class="field-title">허용 파일 형식</span>
                         <div class="check-options">
-                            <label class="check-option"><input type="checkbox" checked> JPG/JPEG</label>
-                            <label class="check-option"><input type="checkbox" checked> PNG</label>
-                            <label class="check-option"><input type="checkbox" checked> GIF</label>
-                            <label class="check-option"><input type="checkbox" checked> WEBP</label>
-                            <label class="check-option"><input type="checkbox" checked> PDF</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="jpg" <c:if test="${systemSettings.isUploadExtensionAllowed('jpg')}">checked</c:if>> JPG</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="jpeg" <c:if test="${systemSettings.isUploadExtensionAllowed('jpeg')}">checked</c:if>> JPEG</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="png" <c:if test="${systemSettings.isUploadExtensionAllowed('png')}">checked</c:if>> PNG</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="gif" <c:if test="${systemSettings.isUploadExtensionAllowed('gif')}">checked</c:if>> GIF</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="webp" <c:if test="${systemSettings.isUploadExtensionAllowed('webp')}">checked</c:if>> WEBP</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="svg" <c:if test="${systemSettings.isUploadExtensionAllowed('svg')}">checked</c:if>> SVG</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="mp4" <c:if test="${systemSettings.isUploadExtensionAllowed('mp4')}">checked</c:if>> MP4</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="webm" <c:if test="${systemSettings.isUploadExtensionAllowed('webm')}">checked</c:if>> WEBM</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="mov" <c:if test="${systemSettings.isUploadExtensionAllowed('mov')}">checked</c:if>> MOV</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="avi" <c:if test="${systemSettings.isUploadExtensionAllowed('avi')}">checked</c:if>> AVI</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="pdf" <c:if test="${systemSettings.isUploadExtensionAllowed('pdf')}">checked</c:if>> PDF</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="doc" <c:if test="${systemSettings.isUploadExtensionAllowed('doc')}">checked</c:if>> DOC</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="docx" <c:if test="${systemSettings.isUploadExtensionAllowed('docx')}">checked</c:if>> DOCX</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="xls" <c:if test="${systemSettings.isUploadExtensionAllowed('xls')}">checked</c:if>> XLS</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="xlsx" <c:if test="${systemSettings.isUploadExtensionAllowed('xlsx')}">checked</c:if>> XLSX</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="ppt" <c:if test="${systemSettings.isUploadExtensionAllowed('ppt')}">checked</c:if>> PPT</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="pptx" <c:if test="${systemSettings.isUploadExtensionAllowed('pptx')}">checked</c:if>> PPTX</label>
+                            <label class="check-option"><input type="checkbox" name="allowedUploadExtensions" value="txt" <c:if test="${systemSettings.isUploadExtensionAllowed('txt')}">checked</c:if>> TXT</label>
                         </div>
-                        <span class="field-hint">선택한 형식만 업로드할 수 있도록 하는 설정 항목입니다. 현재는 화면 표시용입니다.</span>
+                        <span class="field-hint">현재 미디어 라이브러리에서 지원하는 형식 중 선택된 형식만 업로드할 수 있습니다.</span>
                     </div>
                 </div>
             </section>
-        </div>
+            <div class="form-actions">
+                <button class="button" type="reset">초기화</button>
+                <button class="button primary" type="submit">설정 저장</button>
+            </div>
+        </form>
     </main>
 </div>
 

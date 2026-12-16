@@ -39,6 +39,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
@@ -135,7 +136,7 @@ public class SiteController {
             RedirectAttributes redirectAttributes) {
         try {
             adminSystemSettingsService.saveSettings(systemSettings);
-            redirectAttributes.addFlashAttribute("message", "일반 설정을 저장했습니다.");
+            redirectAttributes.addFlashAttribute("message", "시스템 설정을 저장했습니다.");
         } catch (IllegalArgumentException exception) {
             redirectAttributes.addFlashAttribute("error", exception.getMessage());
             redirectAttributes.addFlashAttribute("systemSettings", systemSettings);
@@ -448,7 +449,7 @@ public class SiteController {
                                          String popupType,
                                          Model model) {
         CmsSite currentSite = requireSite(siteId);
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of(currentSite.getTimezone()));
         List<SitePopup> allPopups = sitePopupService.getPopups(siteId, "", "", now);
         List<SitePopup> popups = sitePopupService.getPopups(siteId, status, popupType, now);
         int visibleCount = 0;

@@ -36,16 +36,17 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.hjh.practice.dto.admin.AdminSystemSettings;
 import com.hjh.practice.dto.media.CmsMedia;
 import com.hjh.practice.dto.media.CmsMediaUsage;
 import com.hjh.practice.dto.media.MediaStorageSummary;
 import com.hjh.practice.mapper.media.MediaMapper;
+import com.hjh.practice.service.admin.AdminSystemSettingsService;
 
 @Service
 public class MediaService {
 
     private static final Logger LOGGER = Logger.getLogger(MediaService.class.getName());
-    private static final long MAX_FILE_SIZE = 50L * 1024 * 1024;
 
     private static final Set<String> IMAGE_EXTENSIONS =
             Set.of("jpg", "jpeg", "png", "gif", "webp", "svg");
@@ -53,17 +54,17 @@ public class MediaService {
     private static final Set<String> VIDEO_EXTENSIONS =
             Set.of("mp4", "webm", "mov", "avi");
 
-    private static final Set<String> DOCUMENT_EXTENSIONS =
-            Set.of("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt");
-
     private final MediaMapper mediaMapper;
+    private final AdminSystemSettingsService adminSystemSettingsService;
     private final Path uploadDirectory;
 
     public MediaService(
             MediaMapper mediaMapper,
+            AdminSystemSettingsService adminSystemSettingsService,
             @Value("${app.media.upload-dir:./uploads/media}") String uploadDirectory) {
 
         this.mediaMapper = mediaMapper;
+        this.adminSystemSettingsService = adminSystemSettingsService;
 
         this.uploadDirectory =
                 Paths.get(uploadDirectory)
@@ -414,6 +415,7 @@ public class MediaService {
          */
         registerRollbackFileCleanup(storedFiles);
 
+        AdminSystemSettings uploadSettings = adminSystemSettingsService.getSettings();
         for (MultipartFile file : files) {
 
             if (file == null || file.isEmpty()) {
@@ -421,7 +423,7 @@ public class MediaService {
             }
 
             // 파일 크기 및 확장자 검증
-            validate(file);
+            validate(file, uploadSettings);
 
             // 원본 파일명 안전하게 처리
             String originalName =
@@ -529,9 +531,7 @@ public class MediaService {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("업로드할 이미지 파일을 선택해 주세요.");
         }
-        if (file.getSize() > MAX_FILE_SIZE) {
-            throw new IllegalArgumentException("파일 크기는 50MB를 초과할 수 없습니다.");
-        }
+        validate(file, adminSystemSettingsService.getSettings());
         String extension = extensionOf(file.getOriginalFilename());
         if (!IMAGE_EXTENSIONS.contains(extension)) {
             throw new IllegalArgumentException("이미지 파일만 업로드할 수 있습니다.");
@@ -726,27 +726,20 @@ public class MediaService {
     /**
      * 업로드 파일 검증
      */
-    private void validate(MultipartFile file) {
+    private void validate(MultipartFile file, AdminSystemSettings uploadSettings) {
 
-        /*
-         * 파일 크기 검증
-         */
-        if (file.getSize() > MAX_FILE_SIZE) {
-
+        Integer maxUploadSizeMb = uploadSettings.getMaxUploadSizeMb();
+        if (maxUploadSizeMb == null || maxUploadSizeMb <= 0) {
+            throw new IllegalStateException("최대 업로드 크기 설정을 확인할 수 없습니다.");
+        }
+        long maxFileSize = maxUploadSizeMb.longValue() * 1024 * 1024;
+        if (file.getSize() > maxFileSize) {
             throw new IllegalArgumentException(
-                    "파일 크기는 50MB를 초과할 수 없습니다.");
+                    "파일 크기는 " + maxUploadSizeMb + "MB를 초과할 수 없습니다.");
         }
 
-        /*
-         * 확장자 검증
-         */
-        String extension =
-                extensionOf(file.getOriginalFilename());
-
-        if (!IMAGE_EXTENSIONS.contains(extension)
-                && !VIDEO_EXTENSIONS.contains(extension)
-                && !DOCUMENT_EXTENSIONS.contains(extension)) {
-
+        String extension = extensionOf(file.getOriginalFilename());
+        if (!uploadSettings.getAllowedUploadExtensions().contains(extension)) {
             throw new IllegalArgumentException(
                     "허용되지 않는 파일 형식입니다.");
         }

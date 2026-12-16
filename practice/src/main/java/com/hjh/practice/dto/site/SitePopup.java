@@ -3,6 +3,7 @@ package com.hjh.practice.dto.site;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 public class SitePopup {
@@ -32,6 +33,7 @@ public class SitePopup {
     private boolean visible;
     private boolean dismissToday;
     private boolean showCloseButton;
+    private String timezone = "Asia/Seoul";
 
     public Long getPopupId() {
         return popupId;
@@ -218,8 +220,12 @@ public class SitePopup {
         this.showCloseButton = showCloseButton;
     }
 
+    public void setTimezone(String timezone) {
+        this.timezone = timezone;
+    }
+
     public String getExposureStatus() {
-        return getExposureStatus(LocalDateTime.now());
+        return getExposureStatus(LocalDateTime.now(ZoneId.of(timezone)));
     }
 
     public String getExposureStatus(LocalDateTime now) {

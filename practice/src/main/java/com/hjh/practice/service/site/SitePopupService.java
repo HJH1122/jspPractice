@@ -1,6 +1,8 @@
 package com.hjh.practice.service.site;
 
 import com.hjh.practice.dto.site.SitePopup;
+import com.hjh.practice.dto.site.CmsSite;
+import com.hjh.practice.mapper.site.SiteManagementMapper;
 import com.hjh.practice.mapper.site.SitePopupMapper;
 import com.hjh.practice.service.page.PageManagementService;
 import org.springframework.stereotype.Service;
@@ -8,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -20,22 +23,29 @@ public class SitePopupService {
     private static final Set<String> DISPLAY_LOCATIONS = Set.of("ALL", "MAIN", "PAGE");
 
     private final SitePopupMapper sitePopupMapper;
+    private final SiteManagementMapper siteManagementMapper;
     private final PageManagementService pageManagementService;
 
     public SitePopupService(SitePopupMapper sitePopupMapper,
+                            SiteManagementMapper siteManagementMapper,
                             PageManagementService pageManagementService) {
         this.sitePopupMapper = sitePopupMapper;
+        this.siteManagementMapper = siteManagementMapper;
         this.pageManagementService = pageManagementService;
     }
 
     public List<SitePopup> getPopups(String siteId, String status, String popupType) {
-        return getPopups(siteId, status, popupType, LocalDateTime.now());
+        String timezone = getSiteTimezone(siteId);
+        return getPopups(siteId, status, popupType, LocalDateTime.now(ZoneId.of(timezone)));
     }
 
     public List<SitePopup> getPopups(String siteId, String status, String popupType, LocalDateTime now) {
         String normalizedStatus = normalizeFilter(status, STATUSES, "올바른 노출 상태를 선택해 주세요.");
         String normalizedType = normalizeFilter(popupType, POPUP_TYPES, "올바른 팝업 유형을 선택해 주세요.");
-        return sitePopupMapper.selectPopups(siteId, normalizedStatus, normalizedType, now);
+        String timezone = getSiteTimezone(siteId);
+        List<SitePopup> popups = sitePopupMapper.selectPopups(siteId, normalizedStatus, normalizedType, now);
+        popups.forEach(popup -> popup.setTimezone(timezone));
+        return popups;
     }
 
     public List<SitePopup> getActivePopupsForPage(String siteId, String currentLocation, Long pageId) {
@@ -54,12 +64,14 @@ public class SitePopupService {
         if (popup == null) {
             throw new IllegalArgumentException("팝업을 찾을 수 없습니다.");
         }
+        popup.setTimezone(getSiteTimezone(siteId));
         return popup;
     }
 
     public SitePopup newPopup(String siteId) {
         SitePopup popup = new SitePopup();
         popup.setSiteId(siteId);
+        popup.setTimezone(getSiteTimezone(siteId));
         popup.setImageUrl("");
         popup.setContent("");
         popup.setPopupType("LAYER");
@@ -154,6 +166,7 @@ public class SitePopupService {
         popup.setVisible(form.isVisible());
         popup.setDismissToday(form.isDismissToday());
         popup.setShowCloseButton(form.isShowCloseButton());
+        popup.setTimezone(getSiteTimezone(siteId));
         return popup;
     }
 
@@ -200,5 +213,13 @@ public class SitePopupService {
 
     private String trim(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    private String getSiteTimezone(String siteId) {
+        CmsSite site = siteManagementMapper.selectSite(siteId);
+        if (site == null || site.getTimezone() == null || site.getTimezone().isBlank()) {
+            throw new IllegalStateException("사이트 시간대 설정을 확인할 수 없습니다: " + siteId);
+        }
+        return site.getTimezone();
     }
 }

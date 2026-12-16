@@ -8,24 +8,31 @@
         <result property="systemName" column="system_name"/>
         <result property="defaultLanguage" column="default_language"/>
         <result property="defaultTimezone" column="default_timezone"/>
+        <result property="maxUploadSizeMb" column="max_upload_size_mb"/>
+        <result property="allowedUploadExtensionsCsv" column="allowed_upload_extensions"/>
     </resultMap>
 
     <select id="selectSettings" resultMap="AdminSystemSettingsMap">
-        SELECT system_name, default_language, default_timezone
+        SELECT system_name, default_language, default_timezone,
+               max_upload_size_mb, allowed_upload_extensions
         FROM cms_admin_system_settings
         WHERE id = 1
     </select>
 
     <insert id="saveSettings">
         INSERT INTO cms_admin_system_settings (
-            id, system_name, default_language, default_timezone, updated_at
+            id, system_name, default_language, default_timezone,
+            max_upload_size_mb, allowed_upload_extensions, updated_at
         ) VALUES (
-            1, #{systemName}, #{defaultLanguage}, #{defaultTimezone}, CURRENT_TIMESTAMP
+            1, #{systemName}, #{defaultLanguage}, #{defaultTimezone},
+            #{maxUploadSizeMb}, #{allowedUploadExtensionsCsv}, CURRENT_TIMESTAMP
         )
         ON CONFLICT (id) DO UPDATE
         SET system_name = EXCLUDED.system_name,
             default_language = EXCLUDED.default_language,
             default_timezone = EXCLUDED.default_timezone,
+        max_upload_size_mb = EXCLUDED.max_upload_size_mb,
+        allowed_upload_extensions = EXCLUDED.allowed_upload_extensions,
             updated_at = CURRENT_TIMESTAMP
     </insert>
 </mapper>

@@ -74,11 +74,23 @@ CREATE TABLE IF NOT EXISTS cms_admin_system_settings (
     system_name VARCHAR(100) NOT NULL DEFAULT 'Practice CMS',
     default_language VARCHAR(10) NOT NULL DEFAULT 'ko-KR',
     default_timezone VARCHAR(50) NOT NULL DEFAULT 'Asia/Seoul',
+    max_upload_size_mb INTEGER NOT NULL DEFAULT 50,
+    allowed_upload_extensions TEXT NOT NULL DEFAULT 'jpg,jpeg,png,gif,webp,svg,mp4,webm,mov,avi,pdf,doc,docx,xls,xlsx,ppt,pptx,txt',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-INSERT INTO cms_admin_system_settings (id, system_name, default_language, default_timezone)
-VALUES (1, 'Practice CMS', 'ko-KR', 'Asia/Seoul')
+ALTER TABLE cms_admin_system_settings
+    ADD COLUMN IF NOT EXISTS max_upload_size_mb INTEGER NOT NULL DEFAULT 50;
+ALTER TABLE cms_admin_system_settings
+    ADD COLUMN IF NOT EXISTS allowed_upload_extensions TEXT NOT NULL DEFAULT 'jpg,jpeg,png,gif,webp,svg,mp4,webm,mov,avi,pdf,doc,docx,xls,xlsx,ppt,pptx,txt';
+
+INSERT INTO cms_admin_system_settings (
+    id, system_name, default_language, default_timezone, max_upload_size_mb, allowed_upload_extensions
+)
+VALUES (
+    1, 'Practice CMS', 'ko-KR', 'Asia/Seoul', 50,
+    'jpg,jpeg,png,gif,webp,svg,mp4,webm,mov,avi,pdf,doc,docx,xls,xlsx,ppt,pptx,txt'
+)
 ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS cms_site (
