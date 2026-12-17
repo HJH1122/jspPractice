@@ -214,7 +214,7 @@
                     <span>통계</span><span class="menu-chevron" aria-hidden="true"></span>
                 </button>
                 <ul class="menu-submenu" id="menu-statistics" hidden>
-                    <li><span class="menu-leaf menu-leaf-unavailable">방문자 통계</span></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/statistics/visitors">방문자 통계</a></li>
                     <li><span class="menu-leaf menu-leaf-unavailable">콘텐츠 통계</span></li>
                 </ul>
             </div>
