@@ -108,6 +108,7 @@
         }
         .trend-up { color: var(--success); font-size: 12px; font-weight: 700; }
         .trend-down { color: var(--danger); font-size: 12px; font-weight: 700; }
+        .trend-change { color: var(--muted); font-size: 12px; font-weight: 700; }
         .visitor-value {
             margin: 12px 0 4px;
             font-size: 28px;
@@ -276,29 +277,29 @@
                 <button class="period-button active" type="button" data-period="week">7일</button>
                 <button class="period-button" type="button" data-period="month">30일</button>
             </div>
-            <div class="date-range" id="dateRange"><span>2026-12-11</span><span>~</span><span>2026-12-17</span></div>
+            <div class="date-range" id="dateRange"><c:out value="${weekDateRange}"/></div>
         </div>
 
         <section class="visitor-summary" aria-label="방문자 요약">
             <article class="visitor-card">
-                <div class="visitor-card-head"><span>방문자</span><span class="trend-up">▲ 12.4%</span></div>
-                <p class="visitor-value">1,284</p>
-                <p class="visitor-note">오늘 기준 순 방문자</p>
+                <div class="visitor-card-head"><span>방문자</span><span class="trend-change"><c:out value="${visitorChange}"/></span></div>
+                <p class="visitor-value"><c:out value="${todayVisitors}"/></p>
+                <p class="visitor-note">오늘 기준 세션 방문자</p>
             </article>
             <article class="visitor-card">
-                <div class="visitor-card-head"><span>페이지뷰</span><span class="trend-up">▲ 8.7%</span></div>
-                <p class="visitor-value">3,428</p>
-                <p class="visitor-note">방문 1회당 2.67회 조회</p>
+                <div class="visitor-card-head"><span>페이지뷰</span><span class="trend-change"><c:out value="${pageViewChange}"/></span></div>
+                <p class="visitor-value"><c:out value="${todayPageViews}"/></p>
+                <p class="visitor-note">오늘 기록된 콘텐츠 조회</p>
             </article>
             <article class="visitor-card">
-                <div class="visitor-card-head"><span>평균 체류시간</span><span class="trend-up">▲ 1.2%</span></div>
-                <p class="visitor-value">03:42</p>
-                <p class="visitor-note">세션당 평균 체류시간</p>
+                <div class="visitor-card-head"><span>평균 체류시간</span></div>
+                <p class="visitor-value">미집계</p>
+                <p class="visitor-note">체류 이벤트 수집은 추후 구현 예정</p>
             </article>
             <article class="visitor-card">
-                <div class="visitor-card-head"><span>이탈률</span><span class="trend-down">▼ 3.5%</span></div>
-                <p class="visitor-value">31.8%</p>
-                <p class="visitor-note">첫 페이지에서 종료된 비율</p>
+                <div class="visitor-card-head"><span>이탈률</span></div>
+                <p class="visitor-value">미집계</p>
+                <p class="visitor-note">세션 분석은 추후 구현 예정</p>
             </article>
         </section>
 
@@ -313,7 +314,7 @@
         <section class="analytics-grid" aria-label="유입 경로 및 기기 분석">
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>유입 경로</h3><p>방문자의 주요 유입 채널</p></div>
+                    <div><h3>유입 경로</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
                 </div>
                 <div class="progress-row">
                     <div class="progress-name"><strong>검색 엔진</strong><span>검색 유입</span></div>
@@ -339,7 +340,7 @@
 
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>기기 유형</h3><p>접속 환경별 방문 비중</p></div>
+                    <div><h3>기기 유형</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
                 </div>
                 <div class="progress-row">
                     <div class="progress-name"><strong>모바일</strong><span>전화 · 태블릿</span></div>
@@ -362,7 +363,7 @@
         <section class="analytics-grid" aria-label="시간대별 방문 및 인기 페이지">
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>시간대별 방문</h3><p>오늘 접속이 집중된 시간</p></div>
+                    <div><h3>시간대별 방문</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
                 </div>
                 <div class="hourly-chart" aria-label="시간대별 방문 막대 그래프">
                     <span class="hour-bar" style="height:8%;" title="00시"></span>
@@ -394,7 +395,7 @@
 
             <div class="table-card">
                 <div class="section-heading">
-                    <div><h3>인기 페이지</h3><p>조회수가 많은 페이지</p></div>
+                    <div><h3>인기 페이지</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
                 </div>
                 <table class="table">
                     <thead><tr><th>페이지</th><th>조회수</th><th>비중</th></tr></thead>
@@ -449,7 +450,7 @@
             values: [
                 <c:forEach items="${dailyVisitorValues}" var="value" varStatus="status">${value}<c:if test="${!status.last}">,</c:if></c:forEach>
             ],
-            dateRange: "2026-12-11 ~ 2026-12-17"
+            dateRange: "<c:out value='${weekDateRange}'/>"
         },
         month: {
             labels: [
@@ -458,7 +459,7 @@
             values: [
                 <c:forEach items="${monthlyVisitorValues}" var="value" varStatus="status">${value}<c:if test="${!status.last}">,</c:if></c:forEach>
             ],
-            dateRange: "2026-11-18 ~ 2026-12-17"
+            dateRange: "<c:out value='${monthDateRange}'/>"
         }
     };
 

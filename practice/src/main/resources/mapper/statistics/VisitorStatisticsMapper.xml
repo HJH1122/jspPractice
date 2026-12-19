@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.hjh.practice.mapper.statistics.VisitorStatisticsMapper">
+    <resultMap id="VisitorDailyStatMap" type="com.hjh.practice.dto.statistics.VisitorDailyStat">
+        <result property="date" column="stat_date"/>
+        <result property="visitors" column="visitors"/>
+        <result property="pageViews" column="page_views"/>
+    </resultMap>
+
+    <insert id="insertVisit">
+        INSERT INTO cms_visitor_event (site_id, visitor_key, page_path)
+        VALUES (#{siteId}, #{visitorKey}, #{pagePath})
+    </insert>
+
+    <select id="selectDailyStats" resultMap="VisitorDailyStatMap">
+        SELECT (visited_at AT TIME ZONE #{timeZone})::date AS stat_date,
+               COUNT(DISTINCT visitor_key) AS visitors,
+               COUNT(*) AS page_views
+        FROM cms_visitor_event
+        WHERE site_id = #{siteId}
+          AND visited_at >= #{startAt}
+          AND visited_at &lt; #{endAt}
+        GROUP BY 1
+        ORDER BY stat_date
+    </select>
+</mapper>

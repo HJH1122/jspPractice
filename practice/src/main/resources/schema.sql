@@ -305,3 +305,14 @@ VALUES
     ('default', 'notices', '공지사항', NULL, 'PAGE', NULL, '', TRUE, TRUE, TRUE, FALSE, 7),
     ('default', 'contact', '문의하기', NULL, 'PAGE', NULL, '', TRUE, TRUE, TRUE, FALSE, 8)
 ON CONFLICT (menu_id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS cms_visitor_event (
+    event_id BIGSERIAL PRIMARY KEY,
+    site_id VARCHAR(50) NOT NULL REFERENCES cms_site(site_id) ON DELETE CASCADE,
+    visitor_key VARCHAR(36) NOT NULL,
+    page_path VARCHAR(2000) NOT NULL,
+    visited_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_cms_visitor_event_site_visited
+    ON cms_visitor_event (site_id, visited_at);

@@ -1,5 +1,6 @@
 package com.hjh.practice.controller;
 
+import com.hjh.practice.annotation.TrackVisitor;
 import com.hjh.practice.dto.admin.AdminNotificationSettings;
 import com.hjh.practice.dto.admin.AdminSystemSettings;
 import com.hjh.practice.dto.media.CmsMedia;
@@ -774,6 +775,7 @@ public class SiteController {
     }
 
     @GetMapping("/site/{siteId}/page/{pageId}")
+    @TrackVisitor
     public String publishedPage(@PathVariable String siteId,
                                 @PathVariable Long pageId,
                                 Model model) {
@@ -790,6 +792,7 @@ public class SiteController {
     }
 
     @GetMapping("/site/{siteId}/posts/detail")
+    @TrackVisitor
     public String publishedPost(@PathVariable String siteId,
                                @RequestParam Long id,
                                Model model) {
