@@ -264,120 +264,166 @@
         <div class="topbar">
             <div>
                 <h2 class="page-title">방문자 통계</h2>
-                <p class="page-desc">기간별 방문 수와 유입 경로를 확인합니다.</p>
+                <p class="page-desc">방문 현황과 유입 분석을 확인합니다.</p>
             </div>
             <div class="toolbar">
-                <button class="button" type="button" id="exportButton">CSV 내보내기</button>
                 <a class="button" href="${pageContext.request.contextPath}/main">대시보드</a>
             </div>
         </div>
 
         <div class="period-bar" aria-label="조회 기간">
             <div class="period-group">
-                <button class="period-button" type="button" data-period="today">오늘</button>
                 <button class="period-button active" type="button" data-period="week">7일</button>
                 <button class="period-button" type="button" data-period="month">30일</button>
-                <button class="period-button" type="button" data-period="custom">기간 선택</button>
             </div>
-            <div class="date-range"><span>2026-12-11</span><span>~</span><span>2026-12-17</span></div>
+            <div class="date-range" id="dateRange"><span>2026-12-11</span><span>~</span><span>2026-12-17</span></div>
         </div>
 
         <section class="visitor-summary" aria-label="방문자 요약">
             <article class="visitor-card">
                 <div class="visitor-card-head"><span>방문자</span><span class="trend-up">▲ 12.4%</span></div>
-                <p class="visitor-value"><c:out value="${todayVisitors}"/></p>
+                <p class="visitor-value">1,284</p>
                 <p class="visitor-note">오늘 기준 순 방문자</p>
             </article>
             <article class="visitor-card">
                 <div class="visitor-card-head"><span>페이지뷰</span><span class="trend-up">▲ 8.7%</span></div>
-                <p class="visitor-value"><c:out value="${todayPageViews}"/></p>
+                <p class="visitor-value">3,428</p>
                 <p class="visitor-note">방문 1회당 2.67회 조회</p>
             </article>
             <article class="visitor-card">
                 <div class="visitor-card-head"><span>평균 체류시간</span><span class="trend-up">▲ 1.2%</span></div>
-                <p class="visitor-value"><c:out value="${todayAverageStay}"/></p>
+                <p class="visitor-value">03:42</p>
                 <p class="visitor-note">세션당 평균 체류시간</p>
             </article>
             <article class="visitor-card">
                 <div class="visitor-card-head"><span>이탈률</span><span class="trend-down">▼ 3.5%</span></div>
-                <p class="visitor-value"><c:out value="${todayBounceRate}"/>%</p>
+                <p class="visitor-value">31.8%</p>
                 <p class="visitor-note">첫 페이지에서 종료된 비율</p>
             </article>
         </section>
 
         <section class="chart-card">
             <div class="section-heading">
-                <div><h3>일별 방문 추이</h3><p>최근 7일 방문자 수와 페이지 조회 수</p></div>
+                <div><h3>일별 방문 추이</h3><p id="chartDescription">최근 7일 방문자 수</p></div>
                 <div class="chart-legend"><span class="legend-dot"></span><span>방문자</span></div>
             </div>
-            <svg class="line-chart" viewBox="0 0 900 280" role="img" aria-label="최근 7일 방문자 추이">
-                <line class="chart-grid" x1="48" y1="30" x2="870" y2="30"/>
-                <line class="chart-grid" x1="48" y1="78" x2="870" y2="78"/>
-                <line class="chart-grid" x1="48" y1="126" x2="870" y2="126"/>
-                <line class="chart-grid" x1="48" y1="174" x2="870" y2="174"/>
-                <line class="chart-grid" x1="48" y1="222" x2="870" y2="222"/>
-                <text class="chart-label" x="12" y="34">1,400</text>
-                <text class="chart-label" x="20" y="82">1,200</text>
-                <text class="chart-label" x="20" y="130">1,000</text>
-                <text class="chart-label" x="28" y="178">800</text>
-                <text class="chart-label" x="28" y="226">600</text>
-                <path class="chart-area" d="M48,187 C122,174 170,137 185,157 C256,194 286,148 322,131 C392,82 420,102 459,112 C530,136 560,79 596,91 C668,122 698,58 733,66 C798,78 820,85 870,96 L870,222 L48,222 Z"/>
-                <polyline class="chart-line" points="48,187 185,157 322,131 459,112 596,91 733,66 870,96"/>
-                <circle class="chart-point" cx="48" cy="187" r="5"/><circle class="chart-point" cx="185" cy="157" r="5"/>
-                <circle class="chart-point" cx="322" cy="131" r="5"/><circle class="chart-point" cx="459" cy="112" r="5"/>
-                <circle class="chart-point" cx="596" cy="91" r="5"/><circle class="chart-point" cx="733" cy="66" r="5"/>
-                <circle class="chart-point" cx="870" cy="96" r="5"/>
-                <text class="chart-label" x="40" y="250">12/11</text><text class="chart-label" x="177" y="250">12/12</text>
-                <text class="chart-label" x="314" y="250">12/13</text><text class="chart-label" x="451" y="250">12/14</text>
-                <text class="chart-label" x="588" y="250">12/15</text><text class="chart-label" x="725" y="250">12/16</text>
-                <text class="chart-label" x="862" y="250">12/17</text>
-            </svg>
+            <svg id="visitorChart" class="line-chart" viewBox="0 0 900 280" role="img" aria-label="일별 방문자 추이"></svg>
         </section>
 
-        <section class="analytics-grid">
+        <section class="analytics-grid" aria-label="유입 경로 및 기기 분석">
             <div class="breakdown-card">
-                <div class="section-heading"><div><h3>유입 경로</h3><p>방문자의 주요 유입 채널</p></div></div>
-                <c:forEach items="${trafficSources}" var="item">
-                    <div class="progress-row">
-                        <div class="progress-name"><strong><c:out value="${item.name}"/></strong><span><c:out value="${item.desc}"/></span></div>
-                        <div class="progress-track"><span style="width:<c:out value='${item.percent}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
-                        <div class="progress-percent"><c:out value="${item.percent}"/>%</div>
-                    </div>
-                </c:forEach>
-            </div>
-            <div class="breakdown-card">
-                <div class="section-heading"><div><h3>기기 유형</h3><p>접속 환경별 방문 비중</p></div></div>
-                <c:forEach items="${deviceStats}" var="item">
-                    <div class="progress-row">
-                        <div class="progress-name"><strong><c:out value="${item.name}"/></strong><span><c:out value="${item.desc}"/></span></div>
-                        <div class="progress-track"><span style="width:<c:out value='${item.percent}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
-                        <div class="progress-percent"><c:out value="${item.percent}"/>%</div>
-                    </div>
-                </c:forEach>
-            </div>
-        </section>
-
-        <section class="analytics-grid">
-            <div class="breakdown-card">
-                <div class="section-heading"><div><h3>시간대별 방문</h3><p>오늘 접속이 집중된 시간</p></div></div>
-                <div class="hourly-chart" aria-label="시간대별 방문 막대 그래프">
-                    <c:forEach items="${hourlyStats}" var="item">
-                        <span class="hour-bar" style="height:<c:out value='${item.value}'/>%;" title="<c:out value='${item.hour}'/>시"></span>
-                    </c:forEach>
+                <div class="section-heading">
+                    <div><h3>유입 경로</h3><p>방문자의 주요 유입 채널</p></div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-name"><strong>검색 엔진</strong><span>검색 유입</span></div>
+                    <div class="progress-track"><span style="width:42.6%;background:#2271b1;"></span></div>
+                    <div class="progress-percent">42.6%</div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-name"><strong>직접 방문</strong><span>주소 또는 즐겨찾기</span></div>
+                    <div class="progress-track"><span style="width:28.4%;background:#00a32a;"></span></div>
+                    <div class="progress-percent">28.4%</div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-name"><strong>외부 링크</strong><span>SNS 및 타 사이트</span></div>
+                    <div class="progress-track"><span style="width:18.2%;background:#dba617;"></span></div>
+                    <div class="progress-percent">18.2%</div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-name"><strong>기타</strong><span>내부/알 수 없는 유입</span></div>
+                    <div class="progress-track"><span style="width:10.8%;background:#8c8f94;"></span></div>
+                    <div class="progress-percent">10.8%</div>
                 </div>
             </div>
+
+            <div class="breakdown-card">
+                <div class="section-heading">
+                    <div><h3>기기 유형</h3><p>접속 환경별 방문 비중</p></div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-name"><strong>모바일</strong><span>전화 · 태블릿</span></div>
+                    <div class="progress-track"><span style="width:58.4%;background:#2271b1;"></span></div>
+                    <div class="progress-percent">58.4%</div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-name"><strong>데스크톱</strong><span>PC 브라우저</span></div>
+                    <div class="progress-track"><span style="width:36.1%;background:#00a32a;"></span></div>
+                    <div class="progress-percent">36.1%</div>
+                </div>
+                <div class="progress-row">
+                    <div class="progress-name"><strong>태블릿</strong><span>터치 기기</span></div>
+                    <div class="progress-track"><span style="width:5.5%;background:#dba617;"></span></div>
+                    <div class="progress-percent">5.5%</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="analytics-grid" aria-label="시간대별 방문 및 인기 페이지">
+            <div class="breakdown-card">
+                <div class="section-heading">
+                    <div><h3>시간대별 방문</h3><p>오늘 접속이 집중된 시간</p></div>
+                </div>
+                <div class="hourly-chart" aria-label="시간대별 방문 막대 그래프">
+                    <span class="hour-bar" style="height:8%;" title="00시"></span>
+                    <span class="hour-bar" style="height:5%;" title="01시"></span>
+                    <span class="hour-bar" style="height:4%;" title="02시"></span>
+                    <span class="hour-bar" style="height:3%;" title="03시"></span>
+                    <span class="hour-bar" style="height:4%;" title="04시"></span>
+                    <span class="hour-bar" style="height:7%;" title="05시"></span>
+                    <span class="hour-bar" style="height:11%;" title="06시"></span>
+                    <span class="hour-bar" style="height:18%;" title="07시"></span>
+                    <span class="hour-bar" style="height:26%;" title="08시"></span>
+                    <span class="hour-bar" style="height:38%;" title="09시"></span>
+                    <span class="hour-bar" style="height:46%;" title="10시"></span>
+                    <span class="hour-bar" style="height:52%;" title="11시"></span>
+                    <span class="hour-bar" style="height:49%;" title="12시"></span>
+                    <span class="hour-bar" style="height:58%;" title="13시"></span>
+                    <span class="hour-bar" style="height:64%;" title="14시"></span>
+                    <span class="hour-bar" style="height:71%;" title="15시"></span>
+                    <span class="hour-bar" style="height:68%;" title="16시"></span>
+                    <span class="hour-bar" style="height:76%;" title="17시"></span>
+                    <span class="hour-bar" style="height:69%;" title="18시"></span>
+                    <span class="hour-bar" style="height:61%;" title="19시"></span>
+                    <span class="hour-bar" style="height:54%;" title="20시"></span>
+                    <span class="hour-bar" style="height:43%;" title="21시"></span>
+                    <span class="hour-bar" style="height:31%;" title="22시"></span>
+                    <span class="hour-bar" style="height:17%;" title="23시"></span>
+                </div>
+            </div>
+
             <div class="table-card">
-                <div class="section-heading"><div><h3>인기 페이지</h3><p>조회수가 많은 페이지</p></div></div>
+                <div class="section-heading">
+                    <div><h3>인기 페이지</h3><p>조회수가 많은 페이지</p></div>
+                </div>
                 <table class="table">
                     <thead><tr><th>페이지</th><th>조회수</th><th>비중</th></tr></thead>
                     <tbody>
-                    <c:forEach items="${popularPages}" var="item">
-                        <tr>
-                            <td><span class="path-cell"><c:out value="${item.title}"/></span><br><small style="color:var(--muted)"><c:out value="${item.path}"/></small></td>
-                            <td><c:out value="${item.views}"/></td>
-                            <td><c:out value="${item.percent}"/>%</td>
-                        </tr>
-                    </c:forEach>
+                    <tr>
+                        <td><span class="path-cell">홈</span><br><small style="color:var(--muted)">/</small></td>
+                        <td>984</td>
+                        <td>28.7%</td>
+                    </tr>
+                    <tr>
+                        <td><span class="path-cell">공지사항</span><br><small style="color:var(--muted)">/notice</small></td>
+                        <td>742</td>
+                        <td>21.6%</td>
+                    </tr>
+                    <tr>
+                        <td><span class="path-cell">CMS 소개</span><br><small style="color:var(--muted)">/posts/1</small></td>
+                        <td>518</td>
+                        <td>15.1%</td>
+                    </tr>
+                    <tr>
+                        <td><span class="path-cell">이용 안내</span><br><small style="color:var(--muted)">/posts/2</small></td>
+                        <td>394</td>
+                        <td>11.5%</td>
+                    </tr>
+                    <tr>
+                        <td><span class="path-cell">문의하기</span><br><small style="color:var(--muted)">/contact</small></td>
+                        <td>286</td>
+                        <td>8.3%</td>
+                    </tr>
                     </tbody>
                 </table>
             </div>
@@ -394,15 +440,133 @@
             submenu.hidden = expanded;
         });
     });
+
+    var dailyData = {
+        week: {
+            labels: [
+                <c:forEach items="${dailyVisitorLabels}" var="label" varStatus="status">"<c:out value='${label}'/>"<c:if test="${!status.last}">,</c:if></c:forEach>
+            ],
+            values: [
+                <c:forEach items="${dailyVisitorValues}" var="value" varStatus="status">${value}<c:if test="${!status.last}">,</c:if></c:forEach>
+            ],
+            dateRange: "2026-12-11 ~ 2026-12-17"
+        },
+        month: {
+            labels: [
+                <c:forEach items="${monthlyVisitorLabels}" var="label" varStatus="status">"<c:out value='${label}'/>"<c:if test="${!status.last}">,</c:if></c:forEach>
+            ],
+            values: [
+                <c:forEach items="${monthlyVisitorValues}" var="value" varStatus="status">${value}<c:if test="${!status.last}">,</c:if></c:forEach>
+            ],
+            dateRange: "2026-11-18 ~ 2026-12-17"
+        }
+    };
+
+    var chart = document.getElementById("visitorChart");
+    var dateRange = document.getElementById("dateRange");
+    var chartDescription = document.getElementById("chartDescription");
+
+    function svgElement(name, attributes, text) {
+        var element = document.createElementNS("http://www.w3.org/2000/svg", name);
+        Object.keys(attributes).forEach(function (key) {
+            element.setAttribute(key, attributes[key]);
+        });
+        if (text !== undefined) {
+            element.textContent = text;
+        }
+        return element;
+    }
+
+    function renderDailyChart(period) {
+        var data = dailyData[period];
+        var width = 900;
+        var height = 280;
+        var left = 48;
+        var right = 30;
+        var top = 30;
+        var bottom = 58;
+        var plotWidth = width - left - right;
+        var plotHeight = height - top - bottom;
+        var minValue = Math.floor(Math.min.apply(null, data.values) / 200) * 200;
+        var maxValue = Math.ceil(Math.max.apply(null, data.values) / 200) * 200;
+        if (minValue === maxValue) {
+            maxValue += 200;
+        }
+        var valueRange = maxValue - minValue;
+
+        chart.replaceChildren();
+
+        for (var i = 0; i <= 4; i++) {
+            var y = top + (plotHeight * i / 4);
+            var value = Math.round(maxValue - (valueRange * i / 4));
+            chart.appendChild(svgElement("line", {
+                class: "chart-grid",
+                x1: left,
+                y1: y,
+                x2: width - right,
+                y2: y
+            }));
+            chart.appendChild(svgElement("text", {
+                class: "chart-label",
+                x: 8,
+                y: y + 4
+            }, value.toLocaleString()));
+        }
+
+        var points = [];
+        data.values.forEach(function (value, index) {
+            var x = data.values.length === 1
+                ? left + plotWidth / 2
+                : left + (plotWidth * index / (data.values.length - 1));
+            var y = top + ((maxValue - value) / valueRange * plotHeight);
+            points.push([x, y]);
+        });
+
+        var linePoints = points.map(function (point) {
+            return point[0] + "," + point[1];
+        }).join(" ");
+
+        var areaPath = "M" + points[0][0] + "," + (top + plotHeight)
+            + " L" + points.map(function (point) { return point[0] + "," + point[1]; }).join(" L")
+            + " L" + points[points.length - 1][0] + "," + (top + plotHeight) + " Z";
+        chart.appendChild(svgElement("path", { class: "chart-area", d: areaPath }));
+        chart.appendChild(svgElement("polyline", { class: "chart-line", points: linePoints }));
+
+        points.forEach(function (point, index) {
+            var pointElement = svgElement("circle", {
+                class: "chart-point",
+                cx: point[0],
+                cy: point[1],
+                r: 5
+            });
+            var title = svgElement("title", {}, data.labels[index] + ": " + data.values[index].toLocaleString() + "명");
+            pointElement.appendChild(title);
+            chart.appendChild(pointElement);
+
+            if (period === "week" || index % 2 === 0 || index === data.labels.length - 1) {
+                chart.appendChild(svgElement("text", {
+                    class: "chart-label",
+                    x: point[0],
+                    y: height - 18,
+                    "text-anchor": "middle"
+                }, data.labels[index]));
+            }
+        });
+
+        dateRange.textContent = data.dateRange;
+        chartDescription.textContent = period === "week" ? "최근 7일 방문자 수" : "최근 30일 방문자 수";
+        chart.setAttribute("aria-label", period === "week" ? "최근 7일 일별 방문자 추이" : "최근 30일 일별 방문자 추이");
+    }
+
     document.querySelectorAll(".period-button").forEach(function (button) {
         button.addEventListener("click", function () {
             document.querySelectorAll(".period-button").forEach(function (item) { item.classList.remove("active"); });
             button.classList.add("active");
+            renderDailyChart(button.getAttribute("data-period"));
         });
     });
-    document.getElementById("exportButton").addEventListener("click", function () {
-        window.alert("방문자 통계 CSV 내보내기 UI 데모입니다.");
-    });
+
+    renderDailyChart("week");
 </script>
 </body>
 </html>
