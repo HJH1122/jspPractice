@@ -311,8 +311,15 @@ CREATE TABLE IF NOT EXISTS cms_visitor_event (
     site_id VARCHAR(50) NOT NULL REFERENCES cms_site(site_id) ON DELETE CASCADE,
     visitor_key VARCHAR(36) NOT NULL,
     page_path VARCHAR(2000) NOT NULL,
+    referrer_type VARCHAR(20) NOT NULL DEFAULT 'UNKNOWN',
+    device_type VARCHAR(20) NOT NULL DEFAULT 'UNKNOWN',
     visited_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE cms_visitor_event
+    ADD COLUMN IF NOT EXISTS referrer_type VARCHAR(20) NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE cms_visitor_event
+    ADD COLUMN IF NOT EXISTS device_type VARCHAR(20) NOT NULL DEFAULT 'UNKNOWN';
 
 CREATE INDEX IF NOT EXISTS idx_cms_visitor_event_site_visited
     ON cms_visitor_event (site_id, visited_at);

@@ -733,6 +733,7 @@ public class SiteController {
     }
 
     @GetMapping("/site/{siteId}/main-page/preview")
+    @TrackVisitor
     public String previewMainPage(@PathVariable String siteId, Model model, HttpServletRequest request) {
         CmsSite currentSite = requireSite(siteId);
         MainPageSettings settings = settingsService.getSettings(siteId);

@@ -41,6 +41,8 @@ public class StatisticsController {
         model.addAttribute("todayPageViews", today.getPageViews());
         model.addAttribute("visitorChange", percentageChange(today.getVisitors(), yesterday.getVisitors()));
         model.addAttribute("pageViewChange", percentageChange(today.getPageViews(), yesterday.getPageViews()));
+        model.addAttribute("referrerStats", visitorStatisticsService.getReferrerStats(siteId, 30));
+        model.addAttribute("deviceStats", visitorStatisticsService.getDeviceStats(siteId, 30));
         return "visitor-statistics";
     }
 

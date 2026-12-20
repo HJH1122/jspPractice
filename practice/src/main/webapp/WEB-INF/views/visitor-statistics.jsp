@@ -314,49 +314,28 @@
         <section class="analytics-grid" aria-label="유입 경로 및 기기 분석">
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>유입 경로</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
+                    <div><h3>유입 경로</h3><p>최근 30일 페이지뷰 기준</p></div>
                 </div>
-                <div class="progress-row">
-                    <div class="progress-name"><strong>검색 엔진</strong><span>검색 유입</span></div>
-                    <div class="progress-track"><span style="width:42.6%;background:#2271b1;"></span></div>
-                    <div class="progress-percent">42.6%</div>
-                </div>
-                <div class="progress-row">
-                    <div class="progress-name"><strong>직접 방문</strong><span>주소 또는 즐겨찾기</span></div>
-                    <div class="progress-track"><span style="width:28.4%;background:#00a32a;"></span></div>
-                    <div class="progress-percent">28.4%</div>
-                </div>
-                <div class="progress-row">
-                    <div class="progress-name"><strong>외부 링크</strong><span>SNS 및 타 사이트</span></div>
-                    <div class="progress-track"><span style="width:18.2%;background:#dba617;"></span></div>
-                    <div class="progress-percent">18.2%</div>
-                </div>
-                <div class="progress-row">
-                    <div class="progress-name"><strong>기타</strong><span>내부/알 수 없는 유입</span></div>
-                    <div class="progress-track"><span style="width:10.8%;background:#8c8f94;"></span></div>
-                    <div class="progress-percent">10.8%</div>
-                </div>
+                <c:forEach items="${referrerStats}" var="item">
+                    <div class="progress-row">
+                        <div class="progress-name"><strong><c:out value="${item.label}"/></strong><span><c:out value="${item.description}"/></span></div>
+                        <div class="progress-track"><span style="width:<c:out value='${item.percentage}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
+                        <div class="progress-percent"><c:out value="${item.percentage}"/>%</div>
+                    </div>
+                </c:forEach>
             </div>
 
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>기기 유형</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
+                    <div><h3>기기 유형</h3><p>최근 30일 페이지뷰 기준</p></div>
                 </div>
-                <div class="progress-row">
-                    <div class="progress-name"><strong>모바일</strong><span>전화 · 태블릿</span></div>
-                    <div class="progress-track"><span style="width:58.4%;background:#2271b1;"></span></div>
-                    <div class="progress-percent">58.4%</div>
-                </div>
-                <div class="progress-row">
-                    <div class="progress-name"><strong>데스크톱</strong><span>PC 브라우저</span></div>
-                    <div class="progress-track"><span style="width:36.1%;background:#00a32a;"></span></div>
-                    <div class="progress-percent">36.1%</div>
-                </div>
-                <div class="progress-row">
-                    <div class="progress-name"><strong>태블릿</strong><span>터치 기기</span></div>
-                    <div class="progress-track"><span style="width:5.5%;background:#dba617;"></span></div>
-                    <div class="progress-percent">5.5%</div>
-                </div>
+                <c:forEach items="${deviceStats}" var="item">
+                    <div class="progress-row">
+                        <div class="progress-name"><strong><c:out value="${item.label}"/></strong><span><c:out value="${item.description}"/></span></div>
+                        <div class="progress-track"><span style="width:<c:out value='${item.percentage}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
+                        <div class="progress-percent"><c:out value="${item.percentage}"/>%</div>
+                    </div>
+                </c:forEach>
             </div>
         </section>
 

@@ -60,7 +60,8 @@ public class VisitorTrackingInterceptor implements HandlerInterceptor {
 
         String pagePath = request.getRequestURI().substring(request.getContextPath().length());
         try {
-            visitorStatisticsService.recordVisit(siteId, visitorKey, pagePath);
+            visitorStatisticsService.recordVisit(siteId, visitorKey, pagePath,
+                    request.getHeader("Referer"), request.getServerName(), request.getHeader("User-Agent"));
         } catch (DataAccessException dataAccessException) {
             logger.error("Unable to record visitor event for site {} and path {}", siteId, pagePath, dataAccessException);
         }

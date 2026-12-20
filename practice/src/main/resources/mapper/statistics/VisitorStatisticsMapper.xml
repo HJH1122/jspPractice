@@ -10,9 +10,14 @@
         <result property="pageViews" column="page_views"/>
     </resultMap>
 
+    <resultMap id="VisitorBreakdownStatMap" type="com.hjh.practice.dto.statistics.VisitorBreakdownStat">
+        <id property="category" column="category"/>
+        <result property="count" column="event_count"/>
+    </resultMap>
+
     <insert id="insertVisit">
-        INSERT INTO cms_visitor_event (site_id, visitor_key, page_path)
-        VALUES (#{siteId}, #{visitorKey}, #{pagePath})
+        INSERT INTO cms_visitor_event (site_id, visitor_key, page_path, referrer_type, device_type)
+        VALUES (#{siteId}, #{visitorKey}, #{pagePath}, #{referrerType}, #{deviceType})
     </insert>
 
     <select id="selectDailyStats" resultMap="VisitorDailyStatMap">
@@ -25,5 +30,25 @@
           AND visited_at &lt; #{endAt}
         GROUP BY 1
         ORDER BY stat_date
+    </select>
+
+    <select id="selectReferrerStats" resultMap="VisitorBreakdownStatMap">
+        SELECT referrer_type AS category, COUNT(*) AS event_count
+        FROM cms_visitor_event
+        WHERE site_id = #{siteId}
+          AND visited_at >= #{startAt}
+          AND visited_at &lt; #{endAt}
+        GROUP BY referrer_type
+        ORDER BY referrer_type
+    </select>
+
+    <select id="selectDeviceStats" resultMap="VisitorBreakdownStatMap">
+        SELECT device_type AS category, COUNT(*) AS event_count
+        FROM cms_visitor_event
+        WHERE site_id = #{siteId}
+          AND visited_at >= #{startAt}
+          AND visited_at &lt; #{endAt}
+        GROUP BY device_type
+        ORDER BY device_type
     </select>
 </mapper>
