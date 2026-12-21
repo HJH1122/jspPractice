@@ -314,7 +314,7 @@
         <section class="analytics-grid" aria-label="유입 경로 및 기기 분석">
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>유입 경로</h3><p>최근 30일 페이지뷰 기준</p></div>
+                    <div><h3>유입 경로</h3><p>최근 30일 페이지뷰 기준 · 유입 정보가 전달되지 않는 경우 별도 집계</p></div>
                 </div>
                 <c:forEach items="${referrerStats}" var="item">
                     <div class="progress-row">

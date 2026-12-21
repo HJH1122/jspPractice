@@ -26,6 +26,7 @@ public class VisitorStatisticsService {
             new BreakdownDefinition("DIRECT", "직접 방문", "주소 입력 또는 즐겨찾기", "#00a32a"),
             new BreakdownDefinition("EXTERNAL", "외부 링크", "다른 사이트에서 연결", "#dba617"),
             new BreakdownDefinition("INTERNAL", "내부 이동", "사이트 내부 페이지 이동", "#72a8d2"),
+            new BreakdownDefinition("NO_REFERRER", "유입 정보 없음", "브라우저가 유입 주소를 전달하지 않음", "#a0a5aa"),
             new BreakdownDefinition("UNKNOWN", "알 수 없음", "분류할 수 없는 유입", "#8c8f94"));
     private static final List<BreakdownDefinition> DEVICE_TYPES = List.of(
             new BreakdownDefinition("MOBILE", "모바일", "휴대전화", "#2271b1"),
@@ -47,9 +48,11 @@ public class VisitorStatisticsService {
                             String pagePath,
                             String referrer,
                             String requestHost,
-                            String userAgent) {
+                            String userAgent,
+                            String clientHintMobile,
+                            String clientHintPlatform) {
         visitorStatisticsMapper.insertVisit(siteId, visitorKey, pagePath,
-                classifyReferrer(referrer, requestHost), classifyDevice(userAgent));
+                classifyReferrer(referrer, requestHost), classifyDevice(userAgent, clientHintMobile, clientHintPlatform));
     }
 
     public List<VisitorDailyStat> getDailyStats(String siteId, int days) {
@@ -133,7 +136,7 @@ public class VisitorStatisticsService {
 
     private String classifyReferrer(String referrer, String requestHost) {
         if (referrer == null || referrer.isBlank()) {
-            return "DIRECT";
+            return "NO_REFERRER";
         }
 
         String referrerHost;
@@ -146,11 +149,11 @@ public class VisitorStatisticsService {
             return "UNKNOWN";
         }
 
-        referrerHost = referrerHost.toLowerCase(java.util.Locale.ROOT);
+        referrerHost = normalizeHost(referrerHost);
         if (isSearchEngine(referrerHost)) {
             return "SEARCH";
         }
-        if (requestHost != null && referrerHost.equals(requestHost.toLowerCase(java.util.Locale.ROOT))) {
+        if (requestHost != null && isSameSiteHost(referrerHost, normalizeHost(requestHost))) {
             return "INTERNAL";
         }
         return "EXTERNAL";
@@ -159,28 +162,60 @@ public class VisitorStatisticsService {
     private boolean isSearchEngine(String host) {
         return isDomainOrSubdomain(host, "google.com")
                 || isDomainOrSubdomain(host, "google.co.kr")
+                || isDomainOrSubdomain(host, "google.co.jp")
+                || isDomainOrSubdomain(host, "google.co.uk")
+                || isDomainOrSubdomain(host, "google.ca")
+                || isDomainOrSubdomain(host, "google.com.au")
+                || isDomainOrSubdomain(host, "google.co.in")
+                || isDomainOrSubdomain(host, "google.com.br")
                 || isDomainOrSubdomain(host, "bing.com")
                 || isDomainOrSubdomain(host, "naver.com")
                 || isDomainOrSubdomain(host, "daum.net")
                 || isDomainOrSubdomain(host, "yahoo.com")
-                || isDomainOrSubdomain(host, "duckduckgo.com");
+                || isDomainOrSubdomain(host, "duckduckgo.com")
+                || isDomainOrSubdomain(host, "yandex.com")
+                || isDomainOrSubdomain(host, "yandex.ru")
+                || isDomainOrSubdomain(host, "yandex.com.tr");
     }
 
     private boolean isDomainOrSubdomain(String host, String domain) {
         return host.equals(domain) || host.endsWith("." + domain);
     }
 
-    private String classifyDevice(String userAgent) {
-        if (userAgent == null || userAgent.isBlank()) {
+    private String normalizeHost(String host) {
+        String normalized = host.toLowerCase(java.util.Locale.ROOT);
+        return normalized.startsWith("www.") ? normalized.substring(4) : normalized;
+    }
+
+    private boolean isSameSiteHost(String firstHost, String secondHost) {
+        if (firstHost.equals(secondHost)) {
+            return true;
+        }
+        return firstHost.endsWith("." + secondHost) || secondHost.endsWith("." + firstHost);
+    }
+
+    private String classifyDevice(String userAgent, String clientHintMobile, String clientHintPlatform) {
+        if ("?1".equals(clientHintMobile)) {
+            return "MOBILE";
+        }
+        String normalized = userAgent == null ? "" : userAgent.toLowerCase(java.util.Locale.ROOT);
+        String platform = clientHintPlatform == null ? "" : clientHintPlatform.toLowerCase(java.util.Locale.ROOT);
+        if ("?0".equals(clientHintMobile) && normalized.isBlank()) {
+            return platform.contains("android") || platform.contains("ipad") ? "TABLET" : "DESKTOP";
+        }
+        if (normalized.isBlank() && platform.isBlank()) {
             return "UNKNOWN";
         }
-        String normalized = userAgent.toLowerCase(java.util.Locale.ROOT);
         if (normalized.contains("ipad") || normalized.contains("tablet")
-                || normalized.contains("kindle") || normalized.contains("silk")) {
+                || normalized.contains("kindle") || normalized.contains("silk")
+                || normalized.contains("playbook")
+                || (normalized.contains("android") && !normalized.contains("mobile"))
+                || platform.contains("ipad") || platform.contains("tablet")) {
             return "TABLET";
         }
         if (normalized.contains("mobile") || normalized.contains("iphone")
-                || normalized.contains("ipod") || normalized.contains("android")) {
+                || normalized.contains("ipod") || normalized.contains("windows phone")
+                || platform.contains("iphone") || platform.contains("android")) {
             return "MOBILE";
         }
         return "DESKTOP";
