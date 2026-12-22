@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 
 <!DOCTYPE html>
 <html lang="ko">
@@ -160,6 +161,7 @@
             gap: 16px;
             margin-bottom: 16px;
         }
+        [data-period-panel][hidden] { display: none; }
         .progress-row {
             display: grid;
             grid-template-columns: 116px 1fr 54px;
@@ -280,26 +282,48 @@
             <div class="date-range" id="dateRange"><c:out value="${weekDateRange}"/></div>
         </div>
 
-        <section class="visitor-summary" aria-label="방문자 요약">
+        <section class="visitor-summary" aria-label="방문자 요약" data-period-panel="week">
             <article class="visitor-card">
-                <div class="visitor-card-head"><span>방문자</span><span class="trend-change"><c:out value="${visitorChange}"/></span></div>
-                <p class="visitor-value"><c:out value="${todayVisitors}"/></p>
-                <p class="visitor-note">오늘 기준 세션 방문자</p>
+                <div class="visitor-card-head"><span>방문 세션</span></div>
+                <p class="visitor-value"><c:out value="${weekSummary.visitors}"/></p>
+                <p class="visitor-note">선택 기간의 방문 세션</p>
             </article>
             <article class="visitor-card">
-                <div class="visitor-card-head"><span>페이지뷰</span><span class="trend-change"><c:out value="${pageViewChange}"/></span></div>
-                <p class="visitor-value"><c:out value="${todayPageViews}"/></p>
-                <p class="visitor-note">오늘 기록된 콘텐츠 조회</p>
+                <div class="visitor-card-head"><span>페이지뷰</span></div>
+                <p class="visitor-value"><c:out value="${weekSummary.pageViews}"/></p>
+                <p class="visitor-note">선택 기간의 콘텐츠 조회</p>
             </article>
             <article class="visitor-card">
                 <div class="visitor-card-head"><span>평균 체류시간</span></div>
-                <p class="visitor-value">미집계</p>
-                <p class="visitor-note">체류 이벤트 수집은 추후 구현 예정</p>
+                <p class="visitor-value"><c:out value="${weekSummary.averageDurationDisplay}"/></p>
+                <p class="visitor-note">페이지별 평균 체류시간 (분:초)</p>
             </article>
             <article class="visitor-card">
                 <div class="visitor-card-head"><span>이탈률</span></div>
-                <p class="visitor-value">미집계</p>
-                <p class="visitor-note">세션 분석은 추후 구현 예정</p>
+                <p class="visitor-value"><fmt:formatNumber value="${weekSummary.bounceRate}" maxFractionDigits="1"/>%</p>
+                <p class="visitor-note">기록된 페이지가 1회인 세션 비율</p>
+            </article>
+        </section>
+        <section class="visitor-summary" aria-label="방문자 요약" data-period-panel="month" hidden>
+            <article class="visitor-card">
+                <div class="visitor-card-head"><span>방문 세션</span></div>
+                <p class="visitor-value"><c:out value="${monthSummary.visitors}"/></p>
+                <p class="visitor-note">선택 기간의 방문 세션</p>
+            </article>
+            <article class="visitor-card">
+                <div class="visitor-card-head"><span>페이지뷰</span></div>
+                <p class="visitor-value"><c:out value="${monthSummary.pageViews}"/></p>
+                <p class="visitor-note">선택 기간의 콘텐츠 조회</p>
+            </article>
+            <article class="visitor-card">
+                <div class="visitor-card-head"><span>평균 체류시간</span></div>
+                <p class="visitor-value"><c:out value="${monthSummary.averageDurationDisplay}"/></p>
+                <p class="visitor-note">페이지별 평균 체류시간 (분:초)</p>
+            </article>
+            <article class="visitor-card">
+                <div class="visitor-card-head"><span>이탈률</span></div>
+                <p class="visitor-value"><fmt:formatNumber value="${monthSummary.bounceRate}" maxFractionDigits="1"/>%</p>
+                <p class="visitor-note">기록된 페이지가 1회인 세션 비율</p>
             </article>
         </section>
 
@@ -311,12 +335,12 @@
             <svg id="visitorChart" class="line-chart" viewBox="0 0 900 280" role="img" aria-label="일별 방문자 추이"></svg>
         </section>
 
-        <section class="analytics-grid" aria-label="유입 경로 및 기기 분석">
+        <section class="analytics-grid" aria-label="유입 경로 및 기기 분석" data-period-panel="week">
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>유입 경로</h3><p>최근 30일 페이지뷰 기준 · 유입 정보가 전달되지 않는 경우 별도 집계</p></div>
+                    <div><h3>유입 경로</h3><p>최근 7일 페이지뷰 기준</p></div>
                 </div>
-                <c:forEach items="${referrerStats}" var="item">
+                <c:forEach items="${weekReferrerStats}" var="item">
                     <div class="progress-row">
                         <div class="progress-name"><strong><c:out value="${item.label}"/></strong><span><c:out value="${item.description}"/></span></div>
                         <div class="progress-track"><span style="width:<c:out value='${item.percentage}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
@@ -327,9 +351,35 @@
 
             <div class="breakdown-card">
                 <div class="section-heading">
+                    <div><h3>기기 유형</h3><p>최근 7일 페이지뷰 기준</p></div>
+                </div>
+                <c:forEach items="${weekDeviceStats}" var="item">
+                    <div class="progress-row">
+                        <div class="progress-name"><strong><c:out value="${item.label}"/></strong><span><c:out value="${item.description}"/></span></div>
+                        <div class="progress-track"><span style="width:<c:out value='${item.percentage}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
+                        <div class="progress-percent"><c:out value="${item.percentage}"/>%</div>
+                    </div>
+                </c:forEach>
+            </div>
+        </section>
+        <section class="analytics-grid" aria-label="유입 경로 및 기기 분석" data-period-panel="month" hidden>
+            <div class="breakdown-card">
+                <div class="section-heading">
+                    <div><h3>유입 경로</h3><p>최근 30일 페이지뷰 기준</p></div>
+                </div>
+                <c:forEach items="${monthReferrerStats}" var="item">
+                    <div class="progress-row">
+                        <div class="progress-name"><strong><c:out value="${item.label}"/></strong><span><c:out value="${item.description}"/></span></div>
+                        <div class="progress-track"><span style="width:<c:out value='${item.percentage}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
+                        <div class="progress-percent"><c:out value="${item.percentage}"/>%</div>
+                    </div>
+                </c:forEach>
+            </div>
+            <div class="breakdown-card">
+                <div class="section-heading">
                     <div><h3>기기 유형</h3><p>최근 30일 페이지뷰 기준</p></div>
                 </div>
-                <c:forEach items="${deviceStats}" var="item">
+                <c:forEach items="${monthDeviceStats}" var="item">
                     <div class="progress-row">
                         <div class="progress-name"><strong><c:out value="${item.label}"/></strong><span><c:out value="${item.description}"/></span></div>
                         <div class="progress-track"><span style="width:<c:out value='${item.percentage}'/>%;background:<c:out value='${item.color}'/>;"></span></div>
@@ -339,71 +389,75 @@
             </div>
         </section>
 
-        <section class="analytics-grid" aria-label="시간대별 방문 및 인기 페이지">
+        <section class="analytics-grid" aria-label="시간대별 방문 및 인기 페이지" data-period-panel="week">
             <div class="breakdown-card">
                 <div class="section-heading">
-                    <div><h3>시간대별 방문</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
+                    <div><h3>시간대별 방문</h3><p>최근 7일 방문 조회 시각 기준</p></div>
                 </div>
                 <div class="hourly-chart" aria-label="시간대별 방문 막대 그래프">
-                    <span class="hour-bar" style="height:8%;" title="00시"></span>
-                    <span class="hour-bar" style="height:5%;" title="01시"></span>
-                    <span class="hour-bar" style="height:4%;" title="02시"></span>
-                    <span class="hour-bar" style="height:3%;" title="03시"></span>
-                    <span class="hour-bar" style="height:4%;" title="04시"></span>
-                    <span class="hour-bar" style="height:7%;" title="05시"></span>
-                    <span class="hour-bar" style="height:11%;" title="06시"></span>
-                    <span class="hour-bar" style="height:18%;" title="07시"></span>
-                    <span class="hour-bar" style="height:26%;" title="08시"></span>
-                    <span class="hour-bar" style="height:38%;" title="09시"></span>
-                    <span class="hour-bar" style="height:46%;" title="10시"></span>
-                    <span class="hour-bar" style="height:52%;" title="11시"></span>
-                    <span class="hour-bar" style="height:49%;" title="12시"></span>
-                    <span class="hour-bar" style="height:58%;" title="13시"></span>
-                    <span class="hour-bar" style="height:64%;" title="14시"></span>
-                    <span class="hour-bar" style="height:71%;" title="15시"></span>
-                    <span class="hour-bar" style="height:68%;" title="16시"></span>
-                    <span class="hour-bar" style="height:76%;" title="17시"></span>
-                    <span class="hour-bar" style="height:69%;" title="18시"></span>
-                    <span class="hour-bar" style="height:61%;" title="19시"></span>
-                    <span class="hour-bar" style="height:54%;" title="20시"></span>
-                    <span class="hour-bar" style="height:43%;" title="21시"></span>
-                    <span class="hour-bar" style="height:31%;" title="22시"></span>
-                    <span class="hour-bar" style="height:17%;" title="23시"></span>
+                    <c:forEach items="${weekHourlyStats}" var="item">
+                        <span class="hour-bar" style="height:<c:out value='${item.percentage}'/>%;" title="<c:out value='${item.label}'/>: <c:out value='${item.count}'/>회"></span>
+                    </c:forEach>
                 </div>
             </div>
 
             <div class="table-card">
                 <div class="section-heading">
-                    <div><h3>인기 페이지</h3><p>화면 예시 · 실제 데이터 미연동</p></div>
+                    <div><h3>인기 페이지</h3><p>최근 7일 페이지 조회 순위</p></div>
                 </div>
                 <table class="table">
                     <thead><tr><th>페이지</th><th>조회수</th><th>비중</th></tr></thead>
                     <tbody>
-                    <tr>
-                        <td><span class="path-cell">홈</span><br><small style="color:var(--muted)">/</small></td>
-                        <td>984</td>
-                        <td>28.7%</td>
-                    </tr>
-                    <tr>
-                        <td><span class="path-cell">공지사항</span><br><small style="color:var(--muted)">/notice</small></td>
-                        <td>742</td>
-                        <td>21.6%</td>
-                    </tr>
-                    <tr>
-                        <td><span class="path-cell">CMS 소개</span><br><small style="color:var(--muted)">/posts/1</small></td>
-                        <td>518</td>
-                        <td>15.1%</td>
-                    </tr>
-                    <tr>
-                        <td><span class="path-cell">이용 안내</span><br><small style="color:var(--muted)">/posts/2</small></td>
-                        <td>394</td>
-                        <td>11.5%</td>
-                    </tr>
-                    <tr>
-                        <td><span class="path-cell">문의하기</span><br><small style="color:var(--muted)">/contact</small></td>
-                        <td>286</td>
-                        <td>8.3%</td>
-                    </tr>
+                    <c:choose>
+                        <c:when test="${empty weekPopularPages}">
+                            <tr><td colspan="3">해당 기간의 조회 데이터가 없습니다.</td></tr>
+                        </c:when>
+                        <c:otherwise>
+                            <c:forEach items="${weekPopularPages}" var="item">
+                                <tr>
+                                    <td class="path-cell"><c:out value="${item.category}"/></td>
+                                    <td><c:out value="${item.count}"/></td>
+                                    <td><fmt:formatNumber value="${item.percentage}" maxFractionDigits="1"/>%</td>
+                                </tr>
+                            </c:forEach>
+                        </c:otherwise>
+                    </c:choose>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="analytics-grid" aria-label="시간대별 방문 및 인기 페이지" data-period-panel="month" hidden>
+            <div class="breakdown-card">
+                <div class="section-heading">
+                    <div><h3>시간대별 방문</h3><p>최근 30일 방문 조회 시각 기준</p></div>
+                </div>
+                <div class="hourly-chart" aria-label="시간대별 방문 막대 그래프">
+                    <c:forEach items="${monthHourlyStats}" var="item">
+                        <span class="hour-bar" style="height:<c:out value='${item.percentage}'/>%;" title="<c:out value='${item.label}'/>: <c:out value='${item.count}'/>회"></span>
+                    </c:forEach>
+                </div>
+            </div>
+            <div class="table-card">
+                <div class="section-heading">
+                    <div><h3>인기 페이지</h3><p>최근 30일 페이지 조회 순위</p></div>
+                </div>
+                <table class="table">
+                    <thead><tr><th>페이지</th><th>조회수</th><th>비중</th></tr></thead>
+                    <tbody>
+                    <c:choose>
+                        <c:when test="${empty monthPopularPages}">
+                            <tr><td colspan="3">해당 기간의 조회 데이터가 없습니다.</td></tr>
+                        </c:when>
+                        <c:otherwise>
+                            <c:forEach items="${monthPopularPages}" var="item">
+                                <tr>
+                                    <td class="path-cell"><c:out value="${item.category}"/></td>
+                                    <td><c:out value="${item.count}"/></td>
+                                    <td><fmt:formatNumber value="${item.percentage}" maxFractionDigits="1"/>%</td>
+                                </tr>
+                            </c:forEach>
+                        </c:otherwise>
+                    </c:choose>
                     </tbody>
                 </table>
             </div>
@@ -540,9 +594,13 @@
 
     document.querySelectorAll(".period-button").forEach(function (button) {
         button.addEventListener("click", function () {
+            var selectedPeriod = button.getAttribute("data-period");
             document.querySelectorAll(".period-button").forEach(function (item) { item.classList.remove("active"); });
             button.classList.add("active");
-            renderDailyChart(button.getAttribute("data-period"));
+            document.querySelectorAll("[data-period-panel]").forEach(function (panel) {
+                panel.hidden = panel.getAttribute("data-period-panel") !== selectedPeriod;
+            });
+            renderDailyChart(selectedPeriod);
         });
     });
 

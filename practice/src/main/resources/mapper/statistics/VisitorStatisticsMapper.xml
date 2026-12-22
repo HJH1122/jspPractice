@@ -13,12 +13,31 @@
     <resultMap id="VisitorBreakdownStatMap" type="com.hjh.practice.dto.statistics.VisitorBreakdownStat">
         <id property="category" column="category"/>
         <result property="count" column="event_count"/>
+        <result property="percentage" column="percentage"/>
+    </resultMap>
+
+    <resultMap id="VisitorSummaryStatMap" type="com.hjh.practice.dto.statistics.VisitorSummaryStat">
+        <result property="visitors" column="visitors"/>
+        <result property="pageViews" column="page_views"/>
+        <result property="averageDurationSeconds" column="average_duration_seconds"/>
+        <result property="bounceRate" column="bounce_rate"/>
     </resultMap>
 
     <insert id="insertVisit">
-        INSERT INTO cms_visitor_event (site_id, visitor_key, page_path, referrer_type, device_type)
-        VALUES (#{siteId}, #{visitorKey}, #{pagePath}, #{referrerType}, #{deviceType})
+        INSERT INTO cms_visitor_event (
+            event_token, site_id, visitor_key, page_path, referrer_type, device_type
+        )
+        VALUES (
+            #{eventToken}, #{siteId}, #{visitorKey}, #{pagePath}, #{referrerType}, #{deviceType}
+        )
     </insert>
+
+    <update id="updateVisitDuration">
+        UPDATE cms_visitor_event
+        SET duration_seconds = #{durationSeconds}
+        WHERE event_token = #{eventToken}
+          AND visitor_key = #{visitorKey}
+    </update>
 
     <select id="selectDailyStats" resultMap="VisitorDailyStatMap">
         SELECT (visited_at AT TIME ZONE #{timeZone})::date AS stat_date,
@@ -30,6 +49,42 @@
           AND visited_at &lt; #{endAt}
         GROUP BY 1
         ORDER BY stat_date
+    </select>
+
+    <select id="selectSummary" resultMap="VisitorSummaryStatMap">
+        SELECT COUNT(*) AS visitors,
+               COALESCE(SUM(page_views), 0) AS page_views,
+               AVG(average_duration_seconds) AS average_duration_seconds,
+               CASE WHEN COUNT(*) = 0 THEN 0
+                    ELSE COUNT(*) FILTER (WHERE page_views = 1) * 100.0 / COUNT(*)
+               END AS bounce_rate
+        FROM (
+            SELECT visitor_key,
+                   session_number,
+                   COUNT(*) AS page_views,
+                   AVG(duration_seconds) AS average_duration_seconds
+            FROM (
+                SELECT visitor_key,
+                       duration_seconds,
+                       visited_at,
+                       SUM(CASE
+                               WHEN previous_visit IS NULL
+                                 OR visited_at - previous_visit > INTERVAL '30 minutes'
+                               THEN 1 ELSE 0
+                           END) OVER (PARTITION BY visitor_key ORDER BY visited_at) AS session_number
+                FROM (
+                    SELECT visitor_key,
+                           duration_seconds,
+                           visited_at,
+                           LAG(visited_at) OVER (PARTITION BY visitor_key ORDER BY visited_at) AS previous_visit
+                    FROM cms_visitor_event
+                    WHERE site_id = #{siteId}
+                      AND visited_at >= #{startAt}
+                      AND visited_at &lt; #{endAt}
+                ) AS events_with_previous
+            ) AS sessionized_events
+            GROUP BY visitor_key, session_number
+        ) AS visitor_sessions
     </select>
 
     <select id="selectReferrerStats" resultMap="VisitorBreakdownStatMap">
@@ -50,5 +105,29 @@
           AND visited_at &lt; #{endAt}
         GROUP BY device_type
         ORDER BY device_type
+    </select>
+
+    <select id="selectHourlyStats" resultMap="VisitorBreakdownStatMap">
+        SELECT LPAD(EXTRACT(HOUR FROM visited_at AT TIME ZONE #{timeZone})::integer::text, 2, '0') AS category,
+               COUNT(DISTINCT visitor_key) AS event_count
+        FROM cms_visitor_event
+        WHERE site_id = #{siteId}
+          AND visited_at >= #{startAt}
+          AND visited_at &lt; #{endAt}
+        GROUP BY 1
+        ORDER BY category
+    </select>
+
+    <select id="selectPopularPages" resultMap="VisitorBreakdownStatMap">
+        SELECT page_path AS category,
+               COUNT(*) AS event_count,
+               COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS percentage
+        FROM cms_visitor_event
+        WHERE site_id = #{siteId}
+          AND visited_at >= #{startAt}
+          AND visited_at &lt; #{endAt}
+        GROUP BY page_path
+        ORDER BY event_count DESC, page_path
+        LIMIT 5
     </select>
 </mapper>

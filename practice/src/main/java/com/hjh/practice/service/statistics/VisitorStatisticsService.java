@@ -3,6 +3,7 @@ package com.hjh.practice.service.statistics;
 import com.hjh.practice.dto.site.CmsSite;
 import com.hjh.practice.dto.statistics.VisitorBreakdownStat;
 import com.hjh.practice.dto.statistics.VisitorDailyStat;
+import com.hjh.practice.dto.statistics.VisitorSummaryStat;
 import com.hjh.practice.mapper.statistics.VisitorStatisticsMapper;
 import com.hjh.practice.service.site.SiteManagementService;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class VisitorStatisticsService {
@@ -43,7 +45,8 @@ public class VisitorStatisticsService {
         this.siteManagementService = siteManagementService;
     }
 
-    public void recordVisit(String siteId,
+    public void recordVisit(UUID eventToken,
+                            String siteId,
                             String visitorKey,
                             String pagePath,
                             String referrer,
@@ -51,8 +54,17 @@ public class VisitorStatisticsService {
                             String userAgent,
                             String clientHintMobile,
                             String clientHintPlatform) {
-        visitorStatisticsMapper.insertVisit(siteId, visitorKey, pagePath,
+        visitorStatisticsMapper.insertVisit(eventToken, siteId, visitorKey, pagePath,
                 classifyReferrer(referrer, requestHost), classifyDevice(userAgent, clientHintMobile, clientHintPlatform));
+    }
+
+    public void recordVisitDuration(UUID eventToken, String visitorKey, int durationSeconds) {
+        if (durationSeconds < 0 || durationSeconds > 1800) {
+            throw new IllegalArgumentException("페이지 체류시간은 0초부터 30분까지 기록할 수 있습니다.");
+        }
+        if (visitorStatisticsMapper.updateVisitDuration(eventToken, visitorKey, durationSeconds) != 1) {
+            throw new IllegalArgumentException("방문 기록을 찾을 수 없거나 현재 세션의 기록이 아닙니다.");
+        }
     }
 
     public List<VisitorDailyStat> getDailyStats(String siteId, int days) {
@@ -94,23 +106,53 @@ public class VisitorStatisticsService {
         return getBreakdown(siteId, days, DEVICE_TYPES, false);
     }
 
+    public VisitorSummaryStat getSummary(String siteId, int days) {
+        DateRange range = dateRange(siteId, days);
+        return visitorStatisticsMapper.selectSummary(siteId, range.startAt(), range.endAt());
+    }
+
+    public List<VisitorBreakdownStat> getHourlyStats(String siteId, int days) {
+        DateRange range = dateRange(siteId, days);
+        List<VisitorBreakdownStat> groupedStats = visitorStatisticsMapper.selectHourlyStats(
+                siteId, range.startAt(), range.endAt(), range.timeZone());
+        Map<String, Long> counts = new HashMap<>();
+        long maxCount = 0;
+        for (VisitorBreakdownStat stat : groupedStats) {
+            counts.put(stat.getCategory(), stat.getCount());
+            maxCount = Math.max(maxCount, stat.getCount());
+        }
+
+        List<VisitorBreakdownStat> result = new ArrayList<>(24);
+        for (int hour = 0; hour < 24; hour++) {
+            String category = String.format("%02d", hour);
+            VisitorBreakdownStat stat = new VisitorBreakdownStat();
+            stat.setCategory(category);
+            stat.setLabel(category + "시");
+            stat.setCount(counts.getOrDefault(category, 0L));
+            stat.setPercentage(maxCount == 0 ? 0 : stat.getCount() * 100.0 / maxCount);
+            result.add(stat);
+        }
+        return result;
+    }
+
+    public List<VisitorBreakdownStat> getPopularPages(String siteId, int days) {
+        DateRange range = dateRange(siteId, days);
+        List<VisitorBreakdownStat> stats = visitorStatisticsMapper.selectPopularPages(
+                siteId, range.startAt(), range.endAt());
+        for (VisitorBreakdownStat stat : stats) {
+            stat.setLabel(stat.getCategory());
+        }
+        return stats;
+    }
+
     private List<VisitorBreakdownStat> getBreakdown(String siteId,
                                                      int days,
                                                      List<BreakdownDefinition> definitions,
                                                      boolean referrers) {
-        if (days < 1 || days > 366) {
-            throw new IllegalArgumentException("조회 기간은 1일부터 366일까지 선택할 수 있습니다.");
-        }
-
-        CmsSite site = siteManagementService.getSite(siteId);
-        ZoneId zoneId = ZoneId.of(site.getTimezone());
-        LocalDate endDate = LocalDate.now(zoneId);
-        LocalDate startDate = endDate.minusDays(days - 1L);
-        OffsetDateTime startAt = startDate.atStartOfDay(zoneId).toOffsetDateTime();
-        OffsetDateTime endAt = endDate.plusDays(1).atStartOfDay(zoneId).toOffsetDateTime();
+        DateRange range = dateRange(siteId, days);
         List<VisitorBreakdownStat> groupedStats = referrers
-                ? visitorStatisticsMapper.selectReferrerStats(siteId, startAt, endAt)
-                : visitorStatisticsMapper.selectDeviceStats(siteId, startAt, endAt);
+                ? visitorStatisticsMapper.selectReferrerStats(siteId, range.startAt(), range.endAt())
+                : visitorStatisticsMapper.selectDeviceStats(siteId, range.startAt(), range.endAt());
 
         Map<String, Long> counts = new HashMap<>();
         long total = 0;
@@ -132,6 +174,20 @@ public class VisitorStatisticsService {
             result.add(stat);
         }
         return result;
+    }
+
+    private DateRange dateRange(String siteId, int days) {
+        if (days < 1 || days > 366) {
+            throw new IllegalArgumentException("조회 기간은 1일부터 366일까지 선택할 수 있습니다.");
+        }
+        CmsSite site = siteManagementService.getSite(siteId);
+        ZoneId zoneId = ZoneId.of(site.getTimezone());
+        LocalDate endDate = LocalDate.now(zoneId);
+        LocalDate startDate = endDate.minusDays(days - 1L);
+        return new DateRange(
+                startDate.atStartOfDay(zoneId).toOffsetDateTime(),
+                endDate.plusDays(1).atStartOfDay(zoneId).toOffsetDateTime(),
+                site.getTimezone());
     }
 
     private String classifyReferrer(String referrer, String requestHost) {
@@ -222,5 +278,8 @@ public class VisitorStatisticsService {
     }
 
     private record BreakdownDefinition(String category, String label, String description, String color) {
+    }
+
+    private record DateRange(OffsetDateTime startAt, OffsetDateTime endAt, String timeZone) {
     }
 }

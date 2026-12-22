@@ -23,6 +23,7 @@ public class SecurityConfig {
                         "/site/*/main-page/preview",
                         "/site/*/page/*",
                         "/site/*/posts/detail").permitAll()
+                .requestMatchers(HttpMethod.POST, "/site/visitor-events/duration").permitAll()
                         .anyRequest().authenticated()
                 )
                 .csrf(Customizer.withDefaults())

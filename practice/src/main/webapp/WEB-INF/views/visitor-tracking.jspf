@@ -1,0 +1,31 @@
+<script>
+    (function () {
+        var eventToken = "<c:out value='${requestScope.visitorEventToken}'/>";
+        var csrfToken = "<c:out value='${_csrf.token}'/>";
+        var startedAt = performance.now();
+        var submitted = false;
+
+        function recordDuration() {
+            if (submitted || !eventToken) {
+                return;
+            }
+            submitted = true;
+
+            var body = new URLSearchParams();
+            body.append("eventToken", eventToken);
+            body.append("durationSeconds", String(Math.min(1800, Math.floor((performance.now() - startedAt) / 1000))));
+            body.append("_csrf", csrfToken);
+
+            if (!navigator.sendBeacon("${pageContext.request.contextPath}/site/visitor-events/duration", body)) {
+                fetch("${pageContext.request.contextPath}/site/visitor-events/duration", {
+                    method: "POST",
+                    body: body,
+                    credentials: "same-origin",
+                    keepalive: true
+                });
+            }
+        }
+
+        window.addEventListener("pagehide", recordDuration, { once: true });
+    })();
+</script>

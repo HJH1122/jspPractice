@@ -415,5 +415,6 @@
 
 <footer class="site-footer"><c:out value="${currentSite.siteName}"/></footer>
 <%@ include file="site-popup-display.jspf" %>
+<%@ include file="visitor-tracking.jspf" %>
 </body>
 </html>

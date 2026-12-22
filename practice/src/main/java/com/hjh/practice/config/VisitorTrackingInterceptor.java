@@ -20,12 +20,38 @@ import java.util.UUID;
 public class VisitorTrackingInterceptor implements HandlerInterceptor {
 
     private static final Logger logger = LoggerFactory.getLogger(VisitorTrackingInterceptor.class);
-    private static final String VISITOR_KEY_ATTRIBUTE = VisitorTrackingInterceptor.class.getName() + ".visitorKey";
+    public static final String VISITOR_KEY_ATTRIBUTE = VisitorTrackingInterceptor.class.getName() + ".visitorKey";
+    private static final String EVENT_TOKEN_ATTRIBUTE = VisitorTrackingInterceptor.class.getName() + ".eventToken";
+    private static final String REQUEST_EVENT_TOKEN_ATTRIBUTE = "visitorEventToken";
 
     private final VisitorStatisticsService visitorStatisticsService;
 
     public VisitorTrackingInterceptor(VisitorStatisticsService visitorStatisticsService) {
         this.visitorStatisticsService = visitorStatisticsService;
+    }
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        if (!(handler instanceof HandlerMethod handlerMethod)
+                || !handlerMethod.hasMethodAnnotation(TrackVisitor.class)) {
+            return true;
+        }
+
+        HttpSession session = request.getSession(true);
+        Object storedVisitorKey = session.getAttribute(VISITOR_KEY_ATTRIBUTE);
+        String visitorKey;
+        if (storedVisitorKey instanceof String key) {
+            visitorKey = key;
+        } else {
+            visitorKey = UUID.randomUUID().toString();
+            session.setAttribute(VISITOR_KEY_ATTRIBUTE, visitorKey);
+        }
+
+        UUID eventToken = UUID.randomUUID();
+        request.setAttribute(REQUEST_EVENT_TOKEN_ATTRIBUTE, eventToken.toString());
+        request.setAttribute(VISITOR_KEY_ATTRIBUTE, visitorKey);
+        request.setAttribute(EVENT_TOKEN_ATTRIBUTE, eventToken);
+        return true;
     }
 
     @Override
@@ -48,19 +74,20 @@ public class VisitorTrackingInterceptor implements HandlerInterceptor {
             return;
         }
 
-        HttpSession session = request.getSession(true);
-        Object storedVisitorKey = session.getAttribute(VISITOR_KEY_ATTRIBUTE);
-        String visitorKey;
-        if (storedVisitorKey instanceof String key) {
-            visitorKey = key;
-        } else {
-            visitorKey = UUID.randomUUID().toString();
-            session.setAttribute(VISITOR_KEY_ATTRIBUTE, visitorKey);
+        Object visitorKeyAttribute = request.getAttribute(VISITOR_KEY_ATTRIBUTE);
+        Object eventTokenAttribute = request.getAttribute(EVENT_TOKEN_ATTRIBUTE);
+        if (!(visitorKeyAttribute instanceof String visitorKey)
+                || !(eventTokenAttribute instanceof UUID eventToken)) {
+            return;
         }
 
         String pagePath = request.getRequestURI().substring(request.getContextPath().length());
+        String postId = request.getParameter("id");
+        if (pagePath.endsWith("/posts/detail") && postId != null && postId.matches("\\d+")) {
+            pagePath += "?id=" + postId;
+        }
         try {
-            visitorStatisticsService.recordVisit(siteId, visitorKey, pagePath,
+            visitorStatisticsService.recordVisit(eventToken, siteId, visitorKey, pagePath,
                     request.getHeader("Referer"),
                     request.getServerName(),
                     request.getHeader("User-Agent"),

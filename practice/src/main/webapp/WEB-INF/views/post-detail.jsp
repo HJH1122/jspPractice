@@ -715,6 +715,7 @@
 </div>
 
 <%@ include file="site-popup-display.jspf" %>
+<%@ include file="visitor-tracking.jspf" %>
 </body>
 
 </html>

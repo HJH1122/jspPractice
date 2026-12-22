@@ -100,5 +100,6 @@
     <a class="back-link" href="${pageContext.request.contextPath}/site/${currentSite.siteId}/main-page/preview">메인으로 돌아가기</a>
 </main>
 <%@ include file="site-popup-display.jspf" %>
+<%@ include file="visitor-tracking.jspf" %>
 </body>
 </html>

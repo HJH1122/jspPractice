@@ -28,8 +28,6 @@ public class StatisticsController {
         String siteId = resolveSiteId(session);
         List<VisitorDailyStat> monthlyStats = visitorStatisticsService.getDailyStats(siteId, 30);
         List<VisitorDailyStat> weeklyStats = monthlyStats.subList(monthlyStats.size() - 7, monthlyStats.size());
-        VisitorDailyStat today = monthlyStats.get(monthlyStats.size() - 1);
-        VisitorDailyStat yesterday = monthlyStats.get(monthlyStats.size() - 2);
 
         model.addAttribute("dailyVisitorLabels", labels(weeklyStats));
         model.addAttribute("dailyVisitorValues", visitorCounts(weeklyStats));
@@ -37,12 +35,16 @@ public class StatisticsController {
         model.addAttribute("monthlyVisitorValues", visitorCounts(monthlyStats));
         model.addAttribute("weekDateRange", dateRange(weeklyStats));
         model.addAttribute("monthDateRange", dateRange(monthlyStats));
-        model.addAttribute("todayVisitors", today.getVisitors());
-        model.addAttribute("todayPageViews", today.getPageViews());
-        model.addAttribute("visitorChange", percentageChange(today.getVisitors(), yesterday.getVisitors()));
-        model.addAttribute("pageViewChange", percentageChange(today.getPageViews(), yesterday.getPageViews()));
-        model.addAttribute("referrerStats", visitorStatisticsService.getReferrerStats(siteId, 30));
-        model.addAttribute("deviceStats", visitorStatisticsService.getDeviceStats(siteId, 30));
+        model.addAttribute("weekSummary", visitorStatisticsService.getSummary(siteId, 7));
+        model.addAttribute("monthSummary", visitorStatisticsService.getSummary(siteId, 30));
+        model.addAttribute("weekReferrerStats", visitorStatisticsService.getReferrerStats(siteId, 7));
+        model.addAttribute("monthReferrerStats", visitorStatisticsService.getReferrerStats(siteId, 30));
+        model.addAttribute("weekDeviceStats", visitorStatisticsService.getDeviceStats(siteId, 7));
+        model.addAttribute("monthDeviceStats", visitorStatisticsService.getDeviceStats(siteId, 30));
+        model.addAttribute("weekHourlyStats", visitorStatisticsService.getHourlyStats(siteId, 7));
+        model.addAttribute("monthHourlyStats", visitorStatisticsService.getHourlyStats(siteId, 30));
+        model.addAttribute("weekPopularPages", visitorStatisticsService.getPopularPages(siteId, 7));
+        model.addAttribute("monthPopularPages", visitorStatisticsService.getPopularPages(siteId, 30));
         return "visitor-statistics";
     }
 
@@ -75,18 +77,4 @@ public class StatisticsController {
         return stats.get(0).getDate() + " ~ " + stats.get(stats.size() - 1).getDate();
     }
 
-    private String percentageChange(long current, long previous) {
-        if (previous == 0) {
-            return current == 0 ? "변동 없음" : "신규 집계";
-        }
-
-        long percentage = Math.round((current - previous) * 100.0 / previous);
-        if (percentage > 0) {
-            return "▲ " + percentage + "%";
-        }
-        if (percentage < 0) {
-            return "▼ " + Math.abs(percentage) + "%";
-        }
-        return "변동 없음";
-    }
 }
