@@ -1,0 +1,319 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>콘텐츠 통계</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/common.css">
+    <style>
+        .menu-group-toggle {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            border: 0;
+            border-left: 4px solid transparent;
+            background: transparent;
+            color: rgba(255,255,255,.82);
+            font: inherit;
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+        }
+        .menu-group-toggle:hover,
+        .menu-group-toggle[aria-expanded="true"] { color: #fff; }
+        .menu-chevron {
+            width: 8px;
+            height: 8px;
+            border-right: 1px solid currentColor;
+            border-bottom: 1px solid currentColor;
+            transform: rotate(45deg);
+        }
+        .menu-group-toggle[aria-expanded="true"] .menu-chevron { transform: rotate(225deg); }
+        .menu-submenu { list-style: none; margin: 4px 0 8px; padding: 0; }
+        .menu-submenu[hidden] { display: none; }
+        .menu-leaf {
+            display: block;
+            margin: 2px 10px 2px 20px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            color: rgba(255,255,255,.76);
+            font-size: 13px;
+        }
+        .menu-leaf:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .menu-leaf.active { background: var(--accent); color: #fff; }
+
+        .content-statistics-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .filter-label {
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .filter-select {
+            min-width: 140px;
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #f7f8f9;
+            color: var(--muted);
+            font: inherit;
+        }
+        .ui-only-note {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .content-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .summary-card,
+        .panel-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .summary-card { min-height: 124px; padding: 18px 20px; }
+        .summary-label { color: var(--muted); font-size: 13px; }
+        .summary-value { margin: 14px 0 6px; font-size: 28px; line-height: 1; font-weight: 750; }
+        .summary-help { color: var(--muted); font-size: 12px; }
+        .content-panel-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .panel-card { padding: 20px; }
+        .panel-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .panel-heading h3 { margin: 0; font-size: 16px; }
+        .panel-heading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+        .empty-state {
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            text-align: center;
+        }
+        .empty-state strong { color: #4b5563; font-size: 14px; }
+        .empty-state span { font-size: 12px; }
+        .empty-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 4px;
+            border-radius: 12px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 20px;
+        }
+        .content-table-wrap { overflow-x: auto; }
+        .content-table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+        .content-table th,
+        .content-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            font-size: 13px;
+        }
+        .content-table th { color: var(--muted); font-weight: 600; }
+        .content-table td { color: #6b7280; }
+        .content-type-list { display: grid; gap: 18px; margin-top: 22px; }
+        .content-type-row { display: grid; grid-template-columns: 76px 1fr 32px; align-items: center; gap: 10px; }
+        .content-type-name,
+        .content-type-value { color: var(--muted); font-size: 12px; }
+        .content-type-track { height: 8px; overflow: hidden; border-radius: 999px; background: #edf0f2; }
+        .content-type-track span { display: block; width: 0; height: 100%; background: var(--accent); }
+        .content-type-value { text-align: right; }
+        @media (max-width: 1100px) {
+            .content-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .content-panel-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 720px) {
+            .content-summary { grid-template-columns: 1fr; }
+            .topbar { align-items: flex-start; }
+            .ui-only-note { width: 100%; margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <h1 class="brand-title"><a href="${pageContext.request.contextPath}/main" style="color:inherit;text-decoration:none;">CMS 관리자</a></h1>
+            <p class="brand-subtitle">WordPress 스타일 관리 화면</p>
+        </div>
+        <nav class="menu" aria-label="관리 메뉴">
+            <div class="menu-group">
+                <button class="menu-group-toggle" type="button" aria-expanded="false" aria-controls="menu-content"><span>콘텐츠</span><span class="menu-chevron"></span></button>
+                <ul class="menu-submenu" id="menu-content" hidden>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/pages">페이지</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/posts">게시글</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/categories">카테고리</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/tags">태그</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/comments">댓글</a></li>
+                </ul>
+            </div>
+            <div class="menu-group">
+                <button class="menu-group-toggle" type="button" aria-expanded="false" aria-controls="menu-media"><span>미디어</span><span class="menu-chevron"></span></button>
+                <ul class="menu-submenu" id="menu-media" hidden>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/media">미디어 라이브러리</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/media/files">파일 관리</a></li>
+                </ul>
+            </div>
+            <div class="menu-group">
+                <button class="menu-group-toggle" type="button" aria-expanded="false" aria-controls="menu-site"><span>사이트</span><span class="menu-chevron"></span></button>
+                <ul class="menu-submenu" id="menu-site" hidden>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/management">사이트 관리</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/main-page">메인 페이지</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/menu">메뉴 관리</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/banner">배너 관리</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/popup">팝업 관리</a></li>
+                </ul>
+            </div>
+            <div class="menu-group">
+                <button class="menu-group-toggle" type="button" aria-expanded="true" aria-controls="menu-statistics"><span>통계</span><span class="menu-chevron"></span></button>
+                <ul class="menu-submenu" id="menu-statistics">
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/statistics/visitors">방문자 통계</a></li>
+                    <li><a class="menu-leaf active" href="${pageContext.request.contextPath}/statistics/content" aria-current="page">콘텐츠 통계</a></li>
+                </ul>
+            </div>
+            <div class="menu-group">
+                <button class="menu-group-toggle" type="button" aria-expanded="false" aria-controls="menu-settings"><span>설정</span><span class="menu-chevron"></span></button>
+                <ul class="menu-submenu" id="menu-settings" hidden>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/site/settings">사이트 설정</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/admin/settings">관리자 설정</a></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/admin/system-settings">시스템 설정</a></li>
+                </ul>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="content">
+        <div class="topbar">
+            <div>
+                <h2 class="page-title">콘텐츠 통계</h2>
+                <p class="page-desc">페이지와 게시글의 조회 현황을 확인합니다.</p>
+            </div>
+            <div class="toolbar">
+                <a class="button" href="${pageContext.request.contextPath}/main">대시보드</a>
+            </div>
+        </div>
+
+        <div class="content-statistics-toolbar" aria-label="통계 필터 미리보기">
+            <span class="filter-label">조회 기간</span>
+            <select class="filter-select" aria-label="조회 기간" disabled>
+                <option>최근 30일</option>
+            </select>
+            <span class="filter-label">콘텐츠 유형</span>
+            <select class="filter-select" aria-label="콘텐츠 유형" disabled>
+                <option>전체 콘텐츠</option>
+            </select>
+            <span class="ui-only-note">화면 미리보기 · 통계 데이터는 아직 연결되지 않았습니다.</span>
+        </div>
+
+        <section class="content-summary" aria-label="콘텐츠 통계 요약">
+            <article class="summary-card">
+                <div class="summary-label">콘텐츠 조회수</div>
+                <p class="summary-value">—</p>
+                <div class="summary-help">선택 기간 전체 조회</div>
+            </article>
+            <article class="summary-card">
+                <div class="summary-label">페이지 조회수</div>
+                <p class="summary-value">—</p>
+                <div class="summary-help">발행 페이지 조회</div>
+            </article>
+            <article class="summary-card">
+                <div class="summary-label">게시글 조회수</div>
+                <p class="summary-value">—</p>
+                <div class="summary-help">발행 게시글 조회</div>
+            </article>
+            <article class="summary-card">
+                <div class="summary-label">조회된 콘텐츠</div>
+                <p class="summary-value">—</p>
+                <div class="summary-help">기간 내 조회가 발생한 콘텐츠</div>
+            </article>
+        </section>
+
+        <section class="content-panel-grid" aria-label="콘텐츠 조회 분석">
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div><h3>콘텐츠 조회 추이</h3><p>일별 콘텐츠 조회수</p></div>
+                </div>
+                <div class="empty-state">
+                    <div class="empty-icon" aria-hidden="true">▥</div>
+                    <strong>조회 추이 데이터가 없습니다.</strong>
+                    <span>통계 기능이 연결되면 차트가 표시됩니다.</span>
+                </div>
+            </div>
+            <div class="panel-card">
+                <div class="panel-heading">
+                    <div><h3>콘텐츠 유형별 조회</h3><p>페이지와 게시글 조회 비중</p></div>
+                </div>
+                <div class="content-type-list" aria-label="콘텐츠 유형별 조회 현황">
+                    <div class="content-type-row">
+                        <span class="content-type-name">페이지</span>
+                        <div class="content-type-track" aria-hidden="true"><span></span></div>
+                        <span class="content-type-value">—</span>
+                    </div>
+                    <div class="content-type-row">
+                        <span class="content-type-name">게시글</span>
+                        <div class="content-type-track" aria-hidden="true"><span></span></div>
+                        <span class="content-type-value">—</span>
+                    </div>
+                </div>
+                <div class="empty-state" style="min-height:132px;">
+                    <span>집계된 조회 데이터가 표시될 영역입니다.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel-card" aria-label="인기 콘텐츠">
+            <div class="panel-heading">
+                <div><h3>인기 콘텐츠</h3><p>조회수가 높은 페이지와 게시글</p></div>
+            </div>
+            <div class="content-table-wrap">
+                <table class="content-table">
+                    <thead>
+                    <tr><th>순위</th><th>콘텐츠 제목</th><th>유형</th><th>조회수</th><th>발행일</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr><td colspan="5" style="text-align:center;padding:32px 10px;">통계 데이터가 연결되면 인기 콘텐츠가 표시됩니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    document.querySelectorAll(".menu-group-toggle").forEach(function (toggle) {
+        toggle.addEventListener("click", function () {
+            var submenu = document.getElementById(toggle.getAttribute("aria-controls"));
+            var expanded = toggle.getAttribute("aria-expanded") === "true";
+            toggle.setAttribute("aria-expanded", String(!expanded));
+            submenu.hidden = expanded;
+        });
+    });
+</script>
+</body>
+</html>

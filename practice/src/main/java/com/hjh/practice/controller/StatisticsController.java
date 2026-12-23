@@ -48,6 +48,11 @@ public class StatisticsController {
         return "visitor-statistics";
     }
 
+    @GetMapping("/statistics/content")
+    public String contentStatistics() {
+        return "content-statistics";
+    }
+
     private String resolveSiteId(HttpSession session) {
         List<CmsSite> sites = siteManagementService.getSites();
         Object selectedSiteId = session.getAttribute("selectedSiteId");

@@ -249,7 +249,7 @@
                 <button class="menu-group-toggle" type="button" aria-expanded="true" aria-controls="menu-statistics"><span>통계</span><span class="menu-chevron"></span></button>
                 <ul class="menu-submenu" id="menu-statistics">
                     <li><a class="menu-leaf active" href="${pageContext.request.contextPath}/statistics/visitors" aria-current="page">방문자 통계</a></li>
-                    <li><span class="menu-leaf">콘텐츠 통계</span></li>
+                    <li><a class="menu-leaf" href="${pageContext.request.contextPath}/statistics/content">콘텐츠 통계</a></li>
                 </ul>
             </div>
             <div class="menu-group">
