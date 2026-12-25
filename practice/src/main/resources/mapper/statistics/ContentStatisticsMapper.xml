@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.hjh.practice.mapper.statistics.ContentStatisticsMapper">
+    <resultMap id="ContentStatisticsSummaryMap" type="com.hjh.practice.dto.statistics.ContentStatisticsSummary">
+        <result property="pageViews" column="page_views"/>
+        <result property="postViews" column="post_views"/>
+        <result property="viewedContentCount" column="viewed_content_count"/>
+    </resultMap>
+
+    <resultMap id="ContentDailyStatMap" type="com.hjh.practice.dto.statistics.ContentDailyStat">
+        <result property="date" column="stat_date"/>
+        <result property="pageViews" column="page_views"/>
+    </resultMap>
+
+    <resultMap id="PopularContentStatMap" type="com.hjh.practice.dto.statistics.PopularContentStat">
+        <result property="contentType" column="content_type"/>
+        <result property="title" column="title"/>
+        <result property="pageViews" column="page_views"/>
+        <result property="publishedAt" column="published_at"/>
+    </resultMap>
+
+    <sql id="ContentPathFilter">
+        <choose>
+            <when test="contentType == 'PAGE'">
+                AND page_path LIKE CONCAT('/site/', #{siteId}, '/page/%')
+            </when>
+            <when test="contentType == 'POST'">
+                AND page_path LIKE CONCAT('/site/', #{siteId}, '/posts/detail?id=%')
+            </when>
+            <otherwise>
+                AND (
+                    page_path LIKE CONCAT('/site/', #{siteId}, '/page/%')
+                    OR page_path LIKE CONCAT('/site/', #{siteId}, '/posts/detail?id=%')
+                )
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectSummary" resultMap="ContentStatisticsSummaryMap">
+        SELECT COUNT(*) FILTER (
+                   WHERE page_path LIKE CONCAT('/site/', #{siteId}, '/page/%')
+               ) AS page_views,
+               COUNT(*) FILTER (
+                   WHERE page_path LIKE CONCAT('/site/', #{siteId}, '/posts/detail?id=%')
+               ) AS post_views,
+               COUNT(DISTINCT CASE
+                   WHEN page_path LIKE CONCAT('/site/', #{siteId}, '/page/%')
+                       THEN 'PAGE:' || substring(page_path from '/page/([0-9]+)$')
+                   WHEN page_path LIKE CONCAT('/site/', #{siteId}, '/posts/detail?id=%')
+                       THEN 'POST:' || substring(page_path from '[?]id=([0-9]+)$')
+               END) AS viewed_content_count
+        FROM cms_visitor_event
+        WHERE site_id = #{siteId}
+          AND visited_at >= #{startAt}
+          AND visited_at &lt; #{endAt}
+          <include refid="ContentPathFilter"/>
+    </select>
+
+    <select id="selectDailyStats" resultMap="ContentDailyStatMap">
+        SELECT (visited_at AT TIME ZONE #{timeZone})::date AS stat_date,
+               COUNT(*) AS page_views
+        FROM cms_visitor_event
+        WHERE site_id = #{siteId}
+          AND visited_at >= #{startAt}
+          AND visited_at &lt; #{endAt}
+          <include refid="ContentPathFilter"/>
+        GROUP BY 1
+        ORDER BY stat_date
+    </select>
+
+    <select id="selectPopularContents" resultMap="PopularContentStatMap">
+        WITH content_events AS (
+            SELECT CASE
+                       WHEN page_path LIKE CONCAT('/site/', #{siteId}, '/page/%') THEN 'PAGE'
+                       ELSE 'POST'
+                   END AS content_type,
+                   CASE
+                       WHEN page_path LIKE CONCAT('/site/', #{siteId}, '/page/%')
+                           THEN substring(page_path from '/page/([0-9]+)$')
+                       ELSE substring(page_path from '[?]id=([0-9]+)$')
+                   END AS content_id,
+                   COUNT(*) AS page_views
+            FROM cms_visitor_event
+            WHERE site_id = #{siteId}
+              AND visited_at >= #{startAt}
+              AND visited_at &lt; #{endAt}
+              AND (
+                  page_path LIKE CONCAT('/site/', #{siteId}, '/page/%')
+                  OR page_path LIKE CONCAT('/site/', #{siteId}, '/posts/detail?id=%')
+              )
+            GROUP BY 1, 2
+        )
+        SELECT content_events.content_type,
+               COALESCE(page.title, post.title, '콘텐츠 정보를 찾을 수 없음') AS title,
+               content_events.page_views,
+               COALESCE(
+                   TO_CHAR(page.published_at, 'YYYY-MM-DD'),
+                   TO_CHAR(post.published_at, 'YYYY-MM-DD'),
+                   '-'
+               ) AS published_at
+        FROM content_events
+        LEFT JOIN cms_page page
+          ON content_events.content_type = 'PAGE'
+         AND page.site_id = #{siteId}
+         AND page.id = content_events.content_id::bigint
+        LEFT JOIN cms_post post
+          ON content_events.content_type = 'POST'
+         AND post.site_id = #{siteId}
+         AND post.id = content_events.content_id::bigint
+        <if test="contentType == 'PAGE' or contentType == 'POST'">
+            WHERE content_events.content_type = #{contentType}
+        </if>
+        ORDER BY content_events.page_views DESC, title
+        LIMIT 10
+    </select>
+</mapper>

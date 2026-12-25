@@ -1,4 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 
 <!DOCTYPE html>
 <html lang="ko">
@@ -137,6 +139,41 @@
         }
         .content-table th { color: var(--muted); font-weight: 600; }
         .content-table td { color: #6b7280; }
+        .daily-chart {
+            height: 190px;
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            margin-top: 20px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid var(--border);
+        }
+        .daily-chart-item {
+            position: relative;
+            height: 100%;
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 6px;
+        }
+        .daily-bar {
+            width: min(100%, 22px);
+            min-height: 2px;
+            border-radius: 4px 4px 0 0;
+            background: linear-gradient(180deg, #2271b1, #72a8d2);
+        }
+        .daily-label {
+            position: absolute;
+            bottom: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
         .content-type-list { display: grid; gap: 18px; margin-top: 22px; }
         .content-type-row { display: grid; grid-template-columns: 76px 1fr 32px; align-items: center; gap: 10px; }
         .content-type-name,
@@ -219,37 +256,44 @@
             </div>
         </div>
 
-        <div class="content-statistics-toolbar" aria-label="통계 필터 미리보기">
-            <span class="filter-label">조회 기간</span>
-            <select class="filter-select" aria-label="조회 기간" disabled>
-                <option>최근 30일</option>
+        <form class="content-statistics-toolbar" aria-label="통계 필터" method="post"
+              action="${pageContext.request.contextPath}/statistics/content/filter">
+            <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+            <label class="filter-label" for="contentDays">조회 기간</label>
+            <select class="filter-select" id="contentDays" name="days">
+                <option value="7" <c:if test="${selectedContentDays == 7}">selected</c:if>>최근 7일</option>
+                <option value="30" <c:if test="${selectedContentDays == 30}">selected</c:if>>최근 30일</option>
+                <option value="90" <c:if test="${selectedContentDays == 90}">selected</c:if>>최근 90일</option>
             </select>
-            <span class="filter-label">콘텐츠 유형</span>
-            <select class="filter-select" aria-label="콘텐츠 유형" disabled>
-                <option>전체 콘텐츠</option>
+            <label class="filter-label" for="contentType">콘텐츠 유형</label>
+            <select class="filter-select" id="contentType" name="contentType">
+                <option value="ALL" <c:if test="${selectedContentType == 'ALL'}">selected</c:if>>전체 콘텐츠</option>
+                <option value="PAGE" <c:if test="${selectedContentType == 'PAGE'}">selected</c:if>>페이지</option>
+                <option value="POST" <c:if test="${selectedContentType == 'POST'}">selected</c:if>>게시글</option>
             </select>
-            <span class="ui-only-note">화면 미리보기 · 통계 데이터는 아직 연결되지 않았습니다.</span>
-        </div>
+            <button class="button" type="submit">적용</button>
+            <span class="ui-only-note"><c:out value="${contentReport.dateRange}"/> 기준</span>
+        </form>
 
         <section class="content-summary" aria-label="콘텐츠 통계 요약">
             <article class="summary-card">
                 <div class="summary-label">콘텐츠 조회수</div>
-                <p class="summary-value">—</p>
+                <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.totalViews}" pattern="#,##0"/></p>
                 <div class="summary-help">선택 기간 전체 조회</div>
             </article>
             <article class="summary-card">
                 <div class="summary-label">페이지 조회수</div>
-                <p class="summary-value">—</p>
+                <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.pageViews}" pattern="#,##0"/></p>
                 <div class="summary-help">발행 페이지 조회</div>
             </article>
             <article class="summary-card">
                 <div class="summary-label">게시글 조회수</div>
-                <p class="summary-value">—</p>
+                <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.postViews}" pattern="#,##0"/></p>
                 <div class="summary-help">발행 게시글 조회</div>
             </article>
             <article class="summary-card">
                 <div class="summary-label">조회된 콘텐츠</div>
-                <p class="summary-value">—</p>
+                <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.viewedContentCount}" pattern="#,##0"/></p>
                 <div class="summary-help">기간 내 조회가 발생한 콘텐츠</div>
             </article>
         </section>
@@ -259,11 +303,27 @@
                 <div class="panel-heading">
                     <div><h3>콘텐츠 조회 추이</h3><p>일별 콘텐츠 조회수</p></div>
                 </div>
-                <div class="empty-state">
-                    <div class="empty-icon" aria-hidden="true">▥</div>
-                    <strong>조회 추이 데이터가 없습니다.</strong>
-                    <span>통계 기능이 연결되면 차트가 표시됩니다.</span>
-                </div>
+                <c:choose>
+                    <c:when test="${contentReport.summary.totalViews == 0}">
+                        <div class="empty-state">
+                            <div class="empty-icon" aria-hidden="true">▥</div>
+                            <strong>선택한 조건의 조회 데이터가 없습니다.</strong>
+                            <span>기간 또는 콘텐츠 유형을 변경해 확인하세요.</span>
+                        </div>
+                    </c:when>
+                    <c:otherwise>
+                        <div class="daily-chart" aria-label="일별 콘텐츠 조회수">
+                            <c:forEach items="${contentReport.dailyStats}" var="item" varStatus="status">
+                                <div class="daily-chart-item" title="<c:out value='${item.label}'/>: <c:out value='${item.pageViews}'/>회">
+                                    <span class="daily-bar" style="height:<c:out value='${item.percentage}'/>%;"></span>
+                                    <c:if test="${selectedContentDays != 90 || status.index % 10 == 0 || status.last}">
+                                        <span class="daily-label"><c:out value="${item.label}"/></span>
+                                    </c:if>
+                                </div>
+                            </c:forEach>
+                        </div>
+                    </c:otherwise>
+                </c:choose>
             </div>
             <div class="panel-card">
                 <div class="panel-heading">
@@ -272,17 +332,14 @@
                 <div class="content-type-list" aria-label="콘텐츠 유형별 조회 현황">
                     <div class="content-type-row">
                         <span class="content-type-name">페이지</span>
-                        <div class="content-type-track" aria-hidden="true"><span></span></div>
-                        <span class="content-type-value">—</span>
+                        <div class="content-type-track" aria-hidden="true"><span style="width:<c:out value='${contentReport.summary.pagePercentage}'/>%;"></span></div>
+                        <span class="content-type-value"><fmt:formatNumber value="${contentReport.summary.pagePercentage}" maxFractionDigits="1"/>%</span>
                     </div>
                     <div class="content-type-row">
                         <span class="content-type-name">게시글</span>
-                        <div class="content-type-track" aria-hidden="true"><span></span></div>
-                        <span class="content-type-value">—</span>
+                        <div class="content-type-track" aria-hidden="true"><span style="width:<c:out value='${contentReport.summary.postPercentage}'/>%;"></span></div>
+                        <span class="content-type-value"><fmt:formatNumber value="${contentReport.summary.postPercentage}" maxFractionDigits="1"/>%</span>
                     </div>
-                </div>
-                <div class="empty-state" style="min-height:132px;">
-                    <span>집계된 조회 데이터가 표시될 영역입니다.</span>
                 </div>
             </div>
         </section>
@@ -297,7 +354,27 @@
                     <tr><th>순위</th><th>콘텐츠 제목</th><th>유형</th><th>조회수</th><th>발행일</th></tr>
                     </thead>
                     <tbody>
-                    <tr><td colspan="5" style="text-align:center;padding:32px 10px;">통계 데이터가 연결되면 인기 콘텐츠가 표시됩니다.</td></tr>
+                    <c:choose>
+                        <c:when test="${empty contentReport.popularContents}">
+                            <tr><td colspan="5" style="text-align:center;padding:32px 10px;">선택한 조건의 조회 데이터가 없습니다.</td></tr>
+                        </c:when>
+                        <c:otherwise>
+                            <c:forEach items="${contentReport.popularContents}" var="item" varStatus="status">
+                                <tr>
+                                    <td><c:out value="${status.count}"/></td>
+                                    <td><c:out value="${item.title}"/></td>
+                                    <td>
+                                        <c:choose>
+                                            <c:when test="${item.contentType == 'PAGE'}">페이지</c:when>
+                                            <c:otherwise>게시글</c:otherwise>
+                                        </c:choose>
+                                    </td>
+                                    <td><fmt:formatNumber value="${item.pageViews}" pattern="#,##0"/></td>
+                                    <td><c:out value="${item.publishedAt}"/></td>
+                                </tr>
+                            </c:forEach>
+                        </c:otherwise>
+                    </c:choose>
                     </tbody>
                 </table>
             </div>
