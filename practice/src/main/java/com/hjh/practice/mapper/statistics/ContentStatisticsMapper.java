@@ -15,16 +15,22 @@ public interface ContentStatisticsMapper {
     ContentStatisticsSummary selectSummary(@Param("siteId") String siteId,
                                            @Param("startAt") OffsetDateTime startAt,
                                            @Param("endAt") OffsetDateTime endAt,
-                                           @Param("contentType") String contentType);
+                                           @Param("contentType") String contentType,
+                                           @Param("categoryId") Long categoryId,
+                                           @Param("tagId") Long tagId);
 
     List<ContentDailyStat> selectDailyStats(@Param("siteId") String siteId,
                                             @Param("startAt") OffsetDateTime startAt,
                                             @Param("endAt") OffsetDateTime endAt,
                                             @Param("timeZone") String timeZone,
-                                            @Param("contentType") String contentType);
+                                            @Param("contentType") String contentType,
+                                            @Param("categoryId") Long categoryId,
+                                            @Param("tagId") Long tagId);
 
     List<PopularContentStat> selectPopularContents(@Param("siteId") String siteId,
                                                    @Param("startAt") OffsetDateTime startAt,
                                                    @Param("endAt") OffsetDateTime endAt,
-                                                   @Param("contentType") String contentType);
+                                                   @Param("contentType") String contentType,
+                                                   @Param("categoryId") Long categoryId,
+                                                   @Param("tagId") Long tagId);
 }

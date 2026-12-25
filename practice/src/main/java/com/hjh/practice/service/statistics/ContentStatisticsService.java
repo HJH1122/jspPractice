@@ -33,12 +33,22 @@ public class ContentStatisticsService {
         this.siteManagementService = siteManagementService;
     }
 
-    public ContentStatisticsReport getReport(String siteId, int days, String contentType) {
+    public ContentStatisticsReport getReport(String siteId,
+                                             int days,
+                                             String contentType,
+                                             Long categoryId,
+                                             Long tagId) {
         if (days != 7 && days != 30 && days != 90) {
             throw new IllegalArgumentException("조회 기간은 7일, 30일 또는 90일이어야 합니다.");
         }
         if (!"ALL".equals(contentType) && !"PAGE".equals(contentType) && !"POST".equals(contentType)) {
             throw new IllegalArgumentException("지원하지 않는 콘텐츠 유형입니다.");
+        }
+        if ((categoryId != null && categoryId < 1) || (tagId != null && tagId < 1)) {
+            throw new IllegalArgumentException("카테고리 또는 태그 선택값이 올바르지 않습니다.");
+        }
+        if ((categoryId != null || tagId != null) && "PAGE".equals(contentType)) {
+            contentType = "POST";
         }
 
         CmsSite site = siteManagementService.getSite(siteId);
@@ -49,13 +59,13 @@ public class ContentStatisticsService {
         OffsetDateTime endAt = endDate.plusDays(1).atStartOfDay(zoneId).toOffsetDateTime();
 
         ContentStatisticsSummary summary = contentStatisticsMapper.selectSummary(
-                siteId, startAt, endAt, contentType);
+                siteId, startAt, endAt, contentType, categoryId, tagId);
         if (summary == null) {
             throw new IllegalStateException("콘텐츠 통계 요약을 조회할 수 없습니다.");
         }
 
         List<ContentDailyStat> groupedStats = contentStatisticsMapper.selectDailyStats(
-                siteId, startAt, endAt, site.getTimezone(), contentType);
+                siteId, startAt, endAt, site.getTimezone(), contentType, categoryId, tagId);
         Map<LocalDate, Long> countsByDate = new HashMap<>();
         long maximumCount = 0;
         for (ContentDailyStat stat : groupedStats) {
@@ -75,7 +85,7 @@ public class ContentStatisticsService {
         }
 
         List<PopularContentStat> popularContents = contentStatisticsMapper.selectPopularContents(
-                siteId, startAt, endAt, contentType);
+                siteId, startAt, endAt, contentType, categoryId, tagId);
         String dateRange = startDate.format(DATE_RANGE_FORMAT) + " ~ " + endDate.format(DATE_RANGE_FORMAT);
         return new ContentStatisticsReport(summary, dailyStats, popularContents, dateRange);
     }

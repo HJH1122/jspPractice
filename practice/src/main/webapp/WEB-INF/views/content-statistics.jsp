@@ -74,6 +74,11 @@
             color: var(--muted);
             font-size: 12px;
         }
+        .filter-note {
+            flex-basis: 100%;
+            color: var(--muted);
+            font-size: 12px;
+        }
         .content-summary {
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -271,8 +276,30 @@
                 <option value="PAGE" <c:if test="${selectedContentType == 'PAGE'}">selected</c:if>>페이지</option>
                 <option value="POST" <c:if test="${selectedContentType == 'POST'}">selected</c:if>>게시글</option>
             </select>
+            <label class="filter-label" for="contentCategory">카테고리</label>
+            <select class="filter-select" id="contentCategory" name="categoryId">
+                <option value="">전체 카테고리</option>
+                <c:forEach items="${contentCategories}" var="category">
+                    <option value="${category.id}" <c:if test="${selectedContentCategoryId == category.id}">selected</c:if>>
+                        <c:out value="${category.name}"/>
+                    </option>
+                </c:forEach>
+            </select>
+            <label class="filter-label" for="contentTag">태그</label>
+            <select class="filter-select" id="contentTag" name="tagId">
+                <option value="">전체 태그</option>
+                <c:forEach items="${contentTags}" var="tag">
+                    <option value="${tag.id}" <c:if test="${selectedContentTagId == tag.id}">selected</c:if>>
+                        <c:out value="${tag.name}"/>
+                    </option>
+                </c:forEach>
+            </select>
             <button class="button" type="submit">적용</button>
             <span class="ui-only-note"><c:out value="${contentReport.dateRange}"/> 기준</span>
+            <span class="filter-note">카테고리·태그를 선택하면 해당 조건에 맞는 게시글 조회만 집계합니다. 두 조건을 함께 선택하면 모두 만족하는 게시글을 조회합니다.</span>
+            <c:if test="${not empty contentFilterNotice}">
+                <span class="filter-note"><c:out value="${contentFilterNotice}"/></span>
+            </c:if>
         </form>
 
         <section class="content-summary" aria-label="콘텐츠 통계 요약">

@@ -25,6 +25,10 @@ public class TagService {
         return tagMapper.selectTags();
     }
 
+    public boolean existsById(Long id) {
+        return id != null && tagMapper.existsById(id);
+    }
+
     @Transactional
     public void addTag(CmsTag tag) {
         validateAndNormalize(tag, null);
