@@ -98,7 +98,7 @@
         ORDER BY stat_date
     </select>
 
-    <select id="selectPopularContents" resultMap="PopularContentStatMap">
+    <sql id="ContentEventsCte">
         WITH content_events AS (
             SELECT CASE
                        WHEN page_path LIKE CONCAT('/site/', #{siteId}, '/page/%') THEN 'PAGE'
@@ -118,6 +118,9 @@
               <include refid="ContentMetadataFilter"/>
             GROUP BY 1, 2
         )
+    </sql>
+
+    <sql id="PopularContentProjection">
         SELECT content_events.content_type,
                COALESCE(page.title, post.title, '콘텐츠 정보를 찾을 수 없음') AS title,
                content_events.page_views,
@@ -135,10 +138,41 @@
           ON content_events.content_type = 'POST'
          AND post.site_id = #{siteId}
          AND post.id = content_events.content_id::bigint
-        <if test="contentType == 'PAGE' or contentType == 'POST'">
-            WHERE content_events.content_type = #{contentType}
-        </if>
-        ORDER BY content_events.page_views DESC, title
-        LIMIT 10
+    </sql>
+
+    <sql id="PopularContentOrder">
+        ORDER BY
+        <choose>
+            <when test="sortBy == 'title'">title</when>
+            <when test="sortBy == 'type'">content_events.content_type</when>
+            <when test="sortBy == 'publishedAt'">published_at</when>
+            <otherwise>content_events.page_views</otherwise>
+        </choose>
+        <choose>
+            <when test="sortDirection == 'asc'">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>,
+        title ASC,
+        content_events.content_type ASC
+    </sql>
+
+    <select id="selectPopularContents" resultMap="PopularContentStatMap">
+        <include refid="ContentEventsCte"/>
+        <include refid="PopularContentProjection"/>
+        <include refid="PopularContentOrder"/>
+        LIMIT #{limit}
+        OFFSET #{offset}
+    </select>
+
+    <select id="countPopularContents" resultType="long">
+        <include refid="ContentEventsCte"/>
+        SELECT COUNT(*)
+        FROM content_events
+    </select>
+
+    <select id="selectPopularContentsForExport" resultMap="PopularContentStatMap">
+        <include refid="ContentEventsCte"/>
+        <include refid="PopularContentProjection"/>
+        <include refid="PopularContentOrder"/>
     </select>
 </mapper>

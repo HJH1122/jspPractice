@@ -11,6 +11,7 @@ import com.hjh.practice.service.statistics.ContentStatisticsService;
 import com.hjh.practice.service.statistics.VisitorStatisticsService;
 import com.hjh.practice.service.tag.TagService;
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,6 +20,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Controller
@@ -28,6 +31,9 @@ public class StatisticsController {
     private static final String CONTENT_TYPE_SESSION_KEY = "contentStatisticsType";
     private static final String CONTENT_CATEGORY_SESSION_KEY = "contentStatisticsCategory";
     private static final String CONTENT_TAG_SESSION_KEY = "contentStatisticsTag";
+    private static final String CONTENT_PAGE_SESSION_KEY = "contentStatisticsPage";
+    private static final String CONTENT_SORT_SESSION_KEY = "contentStatisticsSort";
+    private static final String CONTENT_SORT_DIRECTION_SESSION_KEY = "contentStatisticsSortDirection";
 
     private final VisitorStatisticsService visitorStatisticsService;
     private final ContentStatisticsService contentStatisticsService;
@@ -83,6 +89,12 @@ public class StatisticsController {
                 ? selectedCategoryId : null;
         Long tagId = session.getAttribute(CONTENT_TAG_SESSION_KEY) instanceof Long selectedTagId
                 ? selectedTagId : null;
+        int page = session.getAttribute(CONTENT_PAGE_SESSION_KEY) instanceof Integer selectedPage
+                ? selectedPage : 1;
+        String sortBy = session.getAttribute(CONTENT_SORT_SESSION_KEY) instanceof String selectedSort
+                ? selectedSort : "views";
+        String sortDirection = session.getAttribute(CONTENT_SORT_DIRECTION_SESSION_KEY) instanceof String selectedDirection
+                ? selectedDirection : "desc";
         List<CmsCategory> categories = categoryService.findCategories();
         List<CmsTag> tags = tagService.findTags();
         if (categoryId != null && !categoryService.existsById(categoryId)) {
@@ -100,12 +112,13 @@ public class StatisticsController {
             session.setAttribute(CONTENT_TYPE_SESSION_KEY, contentType);
         }
         ContentStatisticsReport report = contentStatisticsService.getReport(
-                siteId, days, contentType, categoryId, tagId);
+                siteId, days, contentType, categoryId, tagId, page, sortBy, sortDirection);
         model.addAttribute("contentReport", report);
         model.addAttribute("selectedContentDays", days);
         model.addAttribute("selectedContentType", contentType);
         model.addAttribute("selectedContentCategoryId", categoryId);
         model.addAttribute("selectedContentTagId", tagId);
+        model.addAttribute("popularPageSize", 10);
         model.addAttribute("contentCategories", categories);
         model.addAttribute("contentTags", tags);
         return "content-statistics";
@@ -140,7 +153,77 @@ public class StatisticsController {
         session.setAttribute(CONTENT_TYPE_SESSION_KEY, contentType);
         storeOptionalFilter(session, CONTENT_CATEGORY_SESSION_KEY, categoryId);
         storeOptionalFilter(session, CONTENT_TAG_SESSION_KEY, tagId);
+        session.setAttribute(CONTENT_PAGE_SESSION_KEY, 1);
         return "redirect:/statistics/content";
+    }
+
+    @PostMapping("/statistics/content/table")
+    public String updatePopularContentTable(@RequestParam int page,
+                                            @RequestParam String sortBy,
+                                            @RequestParam String sortDirection,
+                                            HttpSession session) {
+        if (page < 1 || page > 100_000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "페이지 번호가 올바르지 않습니다.");
+        }
+        if (!List.of("views", "title", "type", "publishedAt").contains(sortBy)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원하지 않는 정렬 기준입니다.");
+        }
+        if (!"asc".equals(sortDirection) && !"desc".equals(sortDirection)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원하지 않는 정렬 방향입니다.");
+        }
+        session.setAttribute(CONTENT_PAGE_SESSION_KEY, page);
+        session.setAttribute(CONTENT_SORT_SESSION_KEY, sortBy);
+        session.setAttribute(CONTENT_SORT_DIRECTION_SESSION_KEY, sortDirection);
+        return "redirect:/statistics/content";
+    }
+
+    @PostMapping("/statistics/content/export")
+    public void exportPopularContents(HttpSession session, HttpServletResponse response) throws IOException {
+        String siteId = resolveSiteId(session);
+        int days = session.getAttribute(CONTENT_DAYS_SESSION_KEY) instanceof Integer selectedDays
+                ? selectedDays : 30;
+        String contentType = session.getAttribute(CONTENT_TYPE_SESSION_KEY) instanceof String selectedType
+                ? selectedType : "ALL";
+        Long categoryId = session.getAttribute(CONTENT_CATEGORY_SESSION_KEY) instanceof Long selectedCategoryId
+                ? selectedCategoryId : null;
+        Long tagId = session.getAttribute(CONTENT_TAG_SESSION_KEY) instanceof Long selectedTagId
+                ? selectedTagId : null;
+        String sortBy = session.getAttribute(CONTENT_SORT_SESSION_KEY) instanceof String selectedSort
+                ? selectedSort : "views";
+        String sortDirection = session.getAttribute(CONTENT_SORT_DIRECTION_SESSION_KEY) instanceof String selectedDirection
+                ? selectedDirection : "desc";
+
+        if (categoryId != null && !categoryService.existsById(categoryId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "선택한 카테고리를 찾을 수 없습니다.");
+        }
+        if (tagId != null && !tagService.existsById(tagId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "선택한 태그를 찾을 수 없습니다.");
+        }
+        List<com.hjh.practice.dto.statistics.PopularContentStat> contents =
+                contentStatisticsService.getPopularContentsForExport(
+                        siteId, days, contentType, categoryId, tagId, sortBy, sortDirection);
+
+        response.setContentType("text/csv;charset=UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=\"popular-content.csv\"");
+        StringBuilder csv = new StringBuilder("\uFEFF순위,콘텐츠 제목,유형,조회수,발행일\r\n");
+        for (int index = 0; index < contents.size(); index++) {
+            var content = contents.get(index);
+            csv.append(index + 1).append(',')
+                    .append(csvCell(content.getTitle())).append(',')
+                    .append(csvCell("PAGE".equals(content.getContentType()) ? "페이지" : "게시글")).append(',')
+                    .append(content.getPageViews()).append(',')
+                    .append(csvCell(content.getPublishedAt())).append("\r\n");
+        }
+        response.getOutputStream().write(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String csvCell(String value) {
+        String safeValue = value == null ? "" : value;
+        String formulaCheck = safeValue.stripLeading();
+        if (!formulaCheck.isEmpty() && "=+-@".indexOf(formulaCheck.charAt(0)) >= 0) {
+            safeValue = "'" + safeValue;
+        }
+        return "\"" + safeValue.replace("\"", "\"\"") + "\"";
     }
 
     private void storeOptionalFilter(HttpSession session, String key, Long value) {

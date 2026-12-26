@@ -135,6 +135,20 @@
         }
         .content-table-wrap { overflow-x: auto; }
         .content-table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+        .popular-table-toolbar,
+        .table-pagination {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .popular-table-toolbar { justify-content: space-between; margin-top: 18px; }
+        .popular-table-sort,
+        .table-pagination-form { display: flex; align-items: center; gap: 8px; }
+        .table-pagination { justify-content: flex-end; margin-top: 16px; }
+        .table-pagination-status,
+        .table-result-count { color: var(--muted); font-size: 12px; }
+        .table-pagination .button[disabled] { opacity: .5; cursor: not-allowed; }
         .content-table th,
         .content-table td {
             padding: 12px 10px;
@@ -373,7 +387,33 @@
 
         <section class="panel-card" aria-label="인기 콘텐츠">
             <div class="panel-heading">
-                <div><h3>인기 콘텐츠</h3><p>조회수가 높은 페이지와 게시글</p></div>
+                <div><h3>인기 콘텐츠</h3><p>선택한 기간과 조건에 맞는 페이지 및 게시글</p></div>
+            </div>
+            <div class="popular-table-toolbar">
+                <span class="table-result-count">
+                    총 <fmt:formatNumber value="${contentReport.popularContentCount}" pattern="#,##0"/>개
+                </span>
+                <form class="popular-table-sort" method="post"
+                      action="${pageContext.request.contextPath}/statistics/content/table">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                    <input type="hidden" name="page" value="1">
+                    <label class="filter-label" for="popularSortBy">정렬</label>
+                    <select class="filter-select" id="popularSortBy" name="sortBy">
+                        <option value="views" <c:if test="${contentReport.sortBy == 'views'}">selected</c:if>>조회수</option>
+                        <option value="title" <c:if test="${contentReport.sortBy == 'title'}">selected</c:if>>제목</option>
+                        <option value="type" <c:if test="${contentReport.sortBy == 'type'}">selected</c:if>>유형</option>
+                        <option value="publishedAt" <c:if test="${contentReport.sortBy == 'publishedAt'}">selected</c:if>>발행일</option>
+                    </select>
+                    <select class="filter-select" name="sortDirection" aria-label="정렬 방향">
+                        <option value="desc" <c:if test="${contentReport.sortDirection == 'desc'}">selected</c:if>>내림차순</option>
+                        <option value="asc" <c:if test="${contentReport.sortDirection == 'asc'}">selected</c:if>>오름차순</option>
+                    </select>
+                    <button class="button" type="submit">정렬 적용</button>
+                </form>
+                <form method="post" action="${pageContext.request.contextPath}/statistics/content/export">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                    <button class="button" type="submit">CSV 내보내기</button>
+                </form>
             </div>
             <div class="content-table-wrap">
                 <table class="content-table">
@@ -388,7 +428,7 @@
                         <c:otherwise>
                             <c:forEach items="${contentReport.popularContents}" var="item" varStatus="status">
                                 <tr>
-                                    <td><c:out value="${status.count}"/></td>
+                                    <td><c:out value="${(contentReport.currentPage - 1) * popularPageSize + status.count}"/></td>
                                     <td><c:out value="${item.title}"/></td>
                                     <td>
                                         <c:choose>
@@ -405,6 +445,46 @@
                     </tbody>
                 </table>
             </div>
+            <c:if test="${contentReport.totalPages > 1}">
+                <div class="table-pagination" aria-label="인기 콘텐츠 페이지 이동">
+                    <form class="table-pagination-form" method="post"
+                          action="${pageContext.request.contextPath}/statistics/content/table">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                        <input type="hidden" name="page" value="1">
+                        <input type="hidden" name="sortBy" value="${contentReport.sortBy}">
+                        <input type="hidden" name="sortDirection" value="${contentReport.sortDirection}">
+                        <button class="button" type="submit" <c:if test="${contentReport.currentPage == 1}">disabled</c:if>>처음</button>
+                    </form>
+                    <form class="table-pagination-form" method="post"
+                          action="${pageContext.request.contextPath}/statistics/content/table">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                        <input type="hidden" name="page" value="${contentReport.currentPage - 1}">
+                        <input type="hidden" name="sortBy" value="${contentReport.sortBy}">
+                        <input type="hidden" name="sortDirection" value="${contentReport.sortDirection}">
+                        <button class="button" type="submit" <c:if test="${contentReport.currentPage == 1}">disabled</c:if>>이전</button>
+                    </form>
+                    <span class="table-pagination-status">
+                        <fmt:formatNumber value="${contentReport.currentPage}" pattern="#,##0"/> /
+                        <fmt:formatNumber value="${contentReport.totalPages}" pattern="#,##0"/>
+                    </span>
+                    <form class="table-pagination-form" method="post"
+                          action="${pageContext.request.contextPath}/statistics/content/table">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                        <input type="hidden" name="page" value="${contentReport.currentPage + 1}">
+                        <input type="hidden" name="sortBy" value="${contentReport.sortBy}">
+                        <input type="hidden" name="sortDirection" value="${contentReport.sortDirection}">
+                        <button class="button" type="submit" <c:if test="${contentReport.currentPage == contentReport.totalPages}">disabled</c:if>>다음</button>
+                    </form>
+                    <form class="table-pagination-form" method="post"
+                          action="${pageContext.request.contextPath}/statistics/content/table">
+                        <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                        <input type="hidden" name="page" value="${contentReport.totalPages}">
+                        <input type="hidden" name="sortBy" value="${contentReport.sortBy}">
+                        <input type="hidden" name="sortDirection" value="${contentReport.sortDirection}">
+                        <button class="button" type="submit" <c:if test="${contentReport.currentPage == contentReport.totalPages}">disabled</c:if>>마지막</button>
+                    </form>
+                </div>
+            </c:if>
         </section>
     </main>
 </div>

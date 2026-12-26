@@ -32,5 +32,25 @@ public interface ContentStatisticsMapper {
                                                    @Param("endAt") OffsetDateTime endAt,
                                                    @Param("contentType") String contentType,
                                                    @Param("categoryId") Long categoryId,
-                                                   @Param("tagId") Long tagId);
+                                                   @Param("tagId") Long tagId,
+                                                   @Param("sortBy") String sortBy,
+                                                   @Param("sortDirection") String sortDirection,
+                                                   @Param("limit") int limit,
+                                                   @Param("offset") long offset);
+
+    long countPopularContents(@Param("siteId") String siteId,
+                              @Param("startAt") OffsetDateTime startAt,
+                              @Param("endAt") OffsetDateTime endAt,
+                              @Param("contentType") String contentType,
+                              @Param("categoryId") Long categoryId,
+                              @Param("tagId") Long tagId);
+
+    List<PopularContentStat> selectPopularContentsForExport(@Param("siteId") String siteId,
+                                                            @Param("startAt") OffsetDateTime startAt,
+                                                            @Param("endAt") OffsetDateTime endAt,
+                                                            @Param("contentType") String contentType,
+                                                            @Param("categoryId") Long categoryId,
+                                                            @Param("tagId") Long tagId,
+                                                            @Param("sortBy") String sortBy,
+                                                            @Param("sortDirection") String sortDirection);
 }
