@@ -2,6 +2,7 @@ package com.hjh.practice.service.statistics;
 
 import com.hjh.practice.dto.site.CmsSite;
 import com.hjh.practice.dto.statistics.ContentDailyStat;
+import com.hjh.practice.dto.statistics.ContentStatComparison;
 import com.hjh.practice.dto.statistics.ContentStatisticsReport;
 import com.hjh.practice.dto.statistics.ContentStatisticsSummary;
 import com.hjh.practice.dto.statistics.PopularContentStat;
@@ -45,30 +46,48 @@ public class ContentStatisticsService {
         validateFilters(days, contentType, categoryId, tagId);
         Sort sort = validateSort(sortBy, sortDirection);
         DateRange range = dateRange(siteId, days);
+        DateRange previousRange = previousDateRange(range, days);
 
         ContentStatisticsSummary summary = contentStatisticsMapper.selectSummary(
                 siteId, range.startAt(), range.endAt(), contentType, categoryId, tagId);
         if (summary == null) {
             throw new IllegalStateException("콘텐츠 통계 요약을 조회할 수 없습니다.");
         }
+        ContentStatisticsSummary previousSummary = contentStatisticsMapper.selectSummary(
+                siteId, previousRange.startAt(), previousRange.endAt(), contentType, categoryId, tagId);
+        if (previousSummary == null) {
+            throw new IllegalStateException("이전 기간 콘텐츠 통계 요약을 조회할 수 없습니다.");
+        }
 
         List<ContentDailyStat> groupedStats = contentStatisticsMapper.selectDailyStats(
                 siteId, range.startAt(), range.endAt(), range.timeZone(), contentType, categoryId, tagId);
-        Map<LocalDate, Long> countsByDate = new HashMap<>();
+        List<ContentDailyStat> previousGroupedStats = contentStatisticsMapper.selectDailyStats(
+                siteId, previousRange.startAt(), previousRange.endAt(), previousRange.timeZone(),
+                contentType, categoryId, tagId);
+        Map<LocalDate, Long> countsByDate = countsByDate(groupedStats);
+        Map<LocalDate, Long> previousCountsByDate = countsByDate(previousGroupedStats);
         long maximumCount = 0;
-        for (ContentDailyStat stat : groupedStats) {
-            countsByDate.put(stat.getDate(), stat.getPageViews());
-            maximumCount = Math.max(maximumCount, stat.getPageViews());
+        for (long pageViews : countsByDate.values()) {
+            maximumCount = Math.max(maximumCount, pageViews);
+        }
+        for (long pageViews : previousCountsByDate.values()) {
+            maximumCount = Math.max(maximumCount, pageViews);
         }
 
         List<ContentDailyStat> dailyStats = new ArrayList<>(days);
-        for (LocalDate date = range.startDate(); !date.isAfter(range.endDate()); date = date.plusDays(1)) {
+        for (int dayOffset = 0; dayOffset < days; dayOffset++) {
+            LocalDate date = range.startDate().plusDays(dayOffset);
+            LocalDate previousDate = previousRange.startDate().plusDays(dayOffset);
             long pageViews = countsByDate.getOrDefault(date, 0L);
+            long previousPageViews = previousCountsByDate.getOrDefault(previousDate, 0L);
             ContentDailyStat stat = new ContentDailyStat();
             stat.setDate(date);
             stat.setLabel(date.format(DAY_LABEL_FORMAT));
             stat.setPageViews(pageViews);
+            stat.setPreviousDateLabel(previousDate.format(DAY_LABEL_FORMAT));
+            stat.setPreviousPageViews(previousPageViews);
             stat.setPercentage(maximumCount == 0 ? 0 : pageViews * 100.0 / maximumCount);
+            stat.setPreviousPercentage(maximumCount == 0 ? 0 : previousPageViews * 100.0 / maximumCount);
             dailyStats.add(stat);
         }
 
@@ -82,8 +101,15 @@ public class ContentStatisticsService {
                 sort.sortBy(), sort.direction(), POPULAR_PAGE_SIZE, offset);
         String dateRange = range.startDate().format(DATE_RANGE_FORMAT)
                 + " ~ " + range.endDate().format(DATE_RANGE_FORMAT);
+        String previousDateRange = previousRange.startDate().format(DATE_RANGE_FORMAT)
+                + " ~ " + previousRange.endDate().format(DATE_RANGE_FORMAT);
         return new ContentStatisticsReport(summary, dailyStats, popularContents, dateRange,
-                popularContentCount, currentPage, totalPages, sort.sortBy(), sort.direction());
+                popularContentCount, currentPage, totalPages, sort.sortBy(), sort.direction(),
+                previousSummary, previousDateRange,
+                comparison(summary.getTotalViews(), previousSummary.getTotalViews()),
+                comparison(summary.getPageViews(), previousSummary.getPageViews()),
+                comparison(summary.getPostViews(), previousSummary.getPostViews()),
+                comparison(summary.getViewedContentCount(), previousSummary.getViewedContentCount()));
     }
 
     public List<PopularContentStat> getPopularContentsForExport(String siteId,
@@ -135,6 +161,28 @@ public class ContentStatisticsService {
                 startDate.atStartOfDay(zoneId).toOffsetDateTime(),
                 endDate.plusDays(1).atStartOfDay(zoneId).toOffsetDateTime(),
                 site.getTimezone());
+    }
+
+    private DateRange previousDateRange(DateRange currentRange, int days) {
+        LocalDate previousEndDate = currentRange.startDate().minusDays(1);
+        LocalDate previousStartDate = previousEndDate.minusDays(days - 1L);
+        ZoneId zoneId = ZoneId.of(currentRange.timeZone());
+        return new DateRange(previousStartDate, previousEndDate,
+                previousStartDate.atStartOfDay(zoneId).toOffsetDateTime(),
+                previousEndDate.plusDays(1).atStartOfDay(zoneId).toOffsetDateTime(),
+                currentRange.timeZone());
+    }
+
+    private Map<LocalDate, Long> countsByDate(List<ContentDailyStat> stats) {
+        Map<LocalDate, Long> counts = new HashMap<>();
+        for (ContentDailyStat stat : stats) {
+            counts.put(stat.getDate(), stat.getPageViews());
+        }
+        return counts;
+    }
+
+    private ContentStatComparison comparison(long currentValue, long previousValue) {
+        return new ContentStatComparison(currentValue, previousValue);
     }
 
     private record DateRange(LocalDate startDate,

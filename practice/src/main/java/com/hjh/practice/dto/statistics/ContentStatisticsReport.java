@@ -13,6 +13,12 @@ public class ContentStatisticsReport {
     private final int totalPages;
     private final String sortBy;
     private final String sortDirection;
+    private final ContentStatisticsSummary previousSummary;
+    private final String previousDateRange;
+    private final ContentStatComparison totalViewsComparison;
+    private final ContentStatComparison pageViewsComparison;
+    private final ContentStatComparison postViewsComparison;
+    private final ContentStatComparison viewedContentCountComparison;
 
     public ContentStatisticsReport(ContentStatisticsSummary summary,
                                    List<ContentDailyStat> dailyStats,
@@ -22,7 +28,13 @@ public class ContentStatisticsReport {
                                    int currentPage,
                                    int totalPages,
                                    String sortBy,
-                                   String sortDirection) {
+                                   String sortDirection,
+                                   ContentStatisticsSummary previousSummary,
+                                   String previousDateRange,
+                                   ContentStatComparison totalViewsComparison,
+                                   ContentStatComparison pageViewsComparison,
+                                   ContentStatComparison postViewsComparison,
+                                   ContentStatComparison viewedContentCountComparison) {
         this.summary = summary;
         this.dailyStats = dailyStats;
         this.popularContents = popularContents;
@@ -32,6 +44,12 @@ public class ContentStatisticsReport {
         this.totalPages = totalPages;
         this.sortBy = sortBy;
         this.sortDirection = sortDirection;
+        this.previousSummary = previousSummary;
+        this.previousDateRange = previousDateRange;
+        this.totalViewsComparison = totalViewsComparison;
+        this.pageViewsComparison = pageViewsComparison;
+        this.postViewsComparison = postViewsComparison;
+        this.viewedContentCountComparison = viewedContentCountComparison;
     }
 
     public ContentStatisticsSummary getSummary() {
@@ -68,6 +86,30 @@ public class ContentStatisticsReport {
 
     public String getSortDirection() {
         return sortDirection;
+    }
+
+    public ContentStatisticsSummary getPreviousSummary() {
+        return previousSummary;
+    }
+
+    public String getPreviousDateRange() {
+        return previousDateRange;
+    }
+
+    public ContentStatComparison getTotalViewsComparison() {
+        return totalViewsComparison;
+    }
+
+    public ContentStatComparison getPageViewsComparison() {
+        return pageViewsComparison;
+    }
+
+    public ContentStatComparison getPostViewsComparison() {
+        return postViewsComparison;
+    }
+
+    public ContentStatComparison getViewedContentCountComparison() {
+        return viewedContentCountComparison;
     }
 
     public boolean isHasPreviousPage() {

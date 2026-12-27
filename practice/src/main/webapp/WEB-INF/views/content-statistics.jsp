@@ -95,6 +95,10 @@
         .summary-label { color: var(--muted); font-size: 13px; }
         .summary-value { margin: 14px 0 6px; font-size: 28px; line-height: 1; font-weight: 750; }
         .summary-help { color: var(--muted); font-size: 12px; }
+        .comparison-note { margin-top: 8px; font-size: 12px; font-weight: 600; }
+        .trend-up { color: var(--success); }
+        .trend-down { color: var(--danger); }
+        .trend-neutral { color: var(--muted); }
         .content-panel-grid {
             display: grid;
             grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
@@ -110,6 +114,20 @@
         }
         .panel-heading h3 { margin: 0; font-size: 16px; }
         .panel-heading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+        .chart-legend {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--accent);
+        }
         .empty-state {
             min-height: 220px;
             display: flex;
@@ -173,16 +191,18 @@
             min-width: 0;
             flex: 1;
             display: flex;
-            flex-direction: column;
             justify-content: flex-end;
-            align-items: center;
-            gap: 6px;
+            align-items: flex-end;
+            gap: 2px;
         }
         .daily-bar {
-            width: min(100%, 22px);
-            min-height: 2px;
+            width: min(42%, 15px);
+            min-height: 0;
             border-radius: 4px 4px 0 0;
             background: linear-gradient(180deg, #2271b1, #72a8d2);
+        }
+        .previous-daily-bar {
+            background: #c6ccd2;
         }
         .daily-label {
             position: absolute;
@@ -321,31 +341,58 @@
                 <div class="summary-label">콘텐츠 조회수</div>
                 <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.totalViews}" pattern="#,##0"/></p>
                 <div class="summary-help">선택 기간 전체 조회</div>
+                <div class="comparison-note ${contentReport.totalViewsComparison.trendCssClass}">
+                    <c:out value="${contentReport.totalViewsComparison.changeLabel}"/>
+                    <c:if test="${contentReport.totalViewsComparison.difference > 0}">(+<fmt:formatNumber value="${contentReport.totalViewsComparison.difference}" pattern="#,##0"/>)</c:if>
+                    <c:if test="${contentReport.totalViewsComparison.difference < 0}">(<fmt:formatNumber value="${contentReport.totalViewsComparison.difference}" pattern="#,##0"/>)</c:if>
+                </div>
             </article>
             <article class="summary-card">
                 <div class="summary-label">페이지 조회수</div>
                 <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.pageViews}" pattern="#,##0"/></p>
                 <div class="summary-help">발행 페이지 조회</div>
+                <div class="comparison-note ${contentReport.pageViewsComparison.trendCssClass}">
+                    <c:out value="${contentReport.pageViewsComparison.changeLabel}"/>
+                    <c:if test="${contentReport.pageViewsComparison.difference > 0}">(+<fmt:formatNumber value="${contentReport.pageViewsComparison.difference}" pattern="#,##0"/>)</c:if>
+                    <c:if test="${contentReport.pageViewsComparison.difference < 0}">(<fmt:formatNumber value="${contentReport.pageViewsComparison.difference}" pattern="#,##0"/>)</c:if>
+                </div>
             </article>
             <article class="summary-card">
                 <div class="summary-label">게시글 조회수</div>
                 <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.postViews}" pattern="#,##0"/></p>
                 <div class="summary-help">발행 게시글 조회</div>
+                <div class="comparison-note ${contentReport.postViewsComparison.trendCssClass}">
+                    <c:out value="${contentReport.postViewsComparison.changeLabel}"/>
+                    <c:if test="${contentReport.postViewsComparison.difference > 0}">(+<fmt:formatNumber value="${contentReport.postViewsComparison.difference}" pattern="#,##0"/>)</c:if>
+                    <c:if test="${contentReport.postViewsComparison.difference < 0}">(<fmt:formatNumber value="${contentReport.postViewsComparison.difference}" pattern="#,##0"/>)</c:if>
+                </div>
             </article>
             <article class="summary-card">
                 <div class="summary-label">조회된 콘텐츠</div>
                 <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.viewedContentCount}" pattern="#,##0"/></p>
                 <div class="summary-help">기간 내 조회가 발생한 콘텐츠</div>
+                <div class="comparison-note ${contentReport.viewedContentCountComparison.trendCssClass}">
+                    <c:out value="${contentReport.viewedContentCountComparison.changeLabel}"/>
+                    <c:if test="${contentReport.viewedContentCountComparison.difference > 0}">(+<fmt:formatNumber value="${contentReport.viewedContentCountComparison.difference}" pattern="#,##0"/>)</c:if>
+                    <c:if test="${contentReport.viewedContentCountComparison.difference < 0}">(<fmt:formatNumber value="${contentReport.viewedContentCountComparison.difference}" pattern="#,##0"/>)</c:if>
+                </div>
             </article>
         </section>
 
         <section class="content-panel-grid" aria-label="콘텐츠 조회 분석">
             <div class="panel-card">
                 <div class="panel-heading">
-                    <div><h3>콘텐츠 조회 추이</h3><p>일별 콘텐츠 조회수</p></div>
+                    <div>
+                        <h3>콘텐츠 조회 추이 비교</h3>
+                        <p>현재 <c:out value="${contentReport.dateRange}"/> · 이전 <c:out value="${contentReport.previousDateRange}"/></p>
+                    </div>
+                    <div class="chart-legend">
+                        <span class="legend-dot"></span><span>현재 기간</span>
+                        <span class="legend-dot" style="background:#c6ccd2;"></span><span>이전 기간</span>
+                    </div>
                 </div>
                 <c:choose>
-                    <c:when test="${contentReport.summary.totalViews == 0}">
+                    <c:when test="${contentReport.summary.totalViews == 0 and contentReport.previousSummary.totalViews == 0}">
                         <div class="empty-state">
                             <div class="empty-icon" aria-hidden="true">▥</div>
                             <strong>선택한 조건의 조회 데이터가 없습니다.</strong>
@@ -355,8 +402,9 @@
                     <c:otherwise>
                         <div class="daily-chart" aria-label="일별 콘텐츠 조회수">
                             <c:forEach items="${contentReport.dailyStats}" var="item" varStatus="status">
-                                <div class="daily-chart-item" title="<c:out value='${item.label}'/>: <c:out value='${item.pageViews}'/>회">
+                                <div class="daily-chart-item" title="현재 <c:out value='${item.label}'/>: <c:out value='${item.pageViews}'/>회 / 이전 <c:out value='${item.previousDateLabel}'/>: <c:out value='${item.previousPageViews}'/>회">
                                     <span class="daily-bar" style="height:<c:out value='${item.percentage}'/>%;"></span>
+                                    <span class="daily-bar previous-daily-bar" style="height:<c:out value='${item.previousPercentage}'/>%;"></span>
                                     <c:if test="${selectedContentDays != 90 || status.index % 10 == 0 || status.last}">
                                         <span class="daily-label"><c:out value="${item.label}"/></span>
                                     </c:if>

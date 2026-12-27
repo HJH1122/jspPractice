@@ -8,6 +8,9 @@ public class ContentDailyStat {
     private String label;
     private long pageViews;
     private double percentage;
+    private String previousDateLabel;
+    private long previousPageViews;
+    private double previousPercentage;
 
     public LocalDate getDate() {
         return date;
@@ -39,5 +42,29 @@ public class ContentDailyStat {
 
     public void setPercentage(double percentage) {
         this.percentage = percentage;
+    }
+
+    public String getPreviousDateLabel() {
+        return previousDateLabel;
+    }
+
+    public void setPreviousDateLabel(String previousDateLabel) {
+        this.previousDateLabel = previousDateLabel;
+    }
+
+    public long getPreviousPageViews() {
+        return previousPageViews;
+    }
+
+    public void setPreviousPageViews(long previousPageViews) {
+        this.previousPageViews = previousPageViews;
+    }
+
+    public double getPreviousPercentage() {
+        return previousPercentage;
+    }
+
+    public void setPreviousPercentage(double previousPercentage) {
+        this.previousPercentage = previousPercentage;
     }
 }
