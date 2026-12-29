@@ -350,7 +350,7 @@
             <article class="summary-card">
                 <div class="summary-label">페이지 조회수</div>
                 <p class="summary-value"><fmt:formatNumber value="${contentReport.summary.pageViews}" pattern="#,##0"/></p>
-                <div class="summary-help">발행 페이지 조회</div>
+                <div class="summary-help">메인 페이지 및 발행 페이지 조회</div>
                 <div class="comparison-note ${contentReport.pageViewsComparison.trendCssClass}">
                     <c:out value="${contentReport.pageViewsComparison.changeLabel}"/>
                     <c:if test="${contentReport.pageViewsComparison.difference > 0}">(+<fmt:formatNumber value="${contentReport.pageViewsComparison.difference}" pattern="#,##0"/>)</c:if>
