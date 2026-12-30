@@ -119,6 +119,24 @@ public class MediaController {
         return showFileManagement(resolveSiteId(session), query, fileType, status, sortOrder, model);
     }
 
+    @PostMapping("/media/files/upload")
+    public String uploadFiles(
+            @RequestParam("files") MultipartFile[] files,
+            RedirectAttributes redirectAttributes,
+            HttpSession session) {
+        try {
+            mediaService.upload(resolveSiteId(session), files, null, null, null, null, "공개");
+            redirectAttributes.addFlashAttribute("message", "파일을 업로드했습니다.");
+        } catch (IOException | IllegalArgumentException | IllegalStateException exception) {
+            redirectAttributes.addFlashAttribute(
+                    "error",
+                    exception.getMessage() == null
+                            ? "파일 업로드 중 오류가 발생했습니다."
+                            : exception.getMessage());
+        }
+        return "redirect:/media/files";
+    }
+
     @PostMapping("/media/files/status")
     public String updateFileStatuses(
             @RequestParam(required = false) List<Long> mediaIds,

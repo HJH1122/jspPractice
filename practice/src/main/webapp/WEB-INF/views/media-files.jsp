@@ -64,6 +64,13 @@
             line-height: 1.55;
         }
 
+        .file-upload-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
         .action-feedback {
             margin-bottom: 16px;
             padding: 12px 14px;
@@ -394,7 +401,15 @@
             </div>
             <div class="toolbar">
                 <a class="button" href="${mediaUrl}">미디어 라이브러리</a>
-                <button class="button primary" type="button" disabled>파일 업로드</button>
+                <form class="file-upload-form"
+                      action="${pageContext.request.contextPath}/media/files/upload"
+                      method="post"
+                      enctype="multipart/form-data">
+                    <input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
+                    <label class="sr-only" for="file-upload-input">업로드할 파일 선택</label>
+                    <input id="file-upload-input" type="file" name="files" multiple required>
+                    <button class="button primary" type="submit">파일 업로드</button>
+                </form>
             </div>
         </div>
 
