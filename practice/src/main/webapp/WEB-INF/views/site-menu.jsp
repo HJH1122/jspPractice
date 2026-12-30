@@ -550,7 +550,12 @@
                 <p class="page-desc">사이트 LNB에 표시할 메뉴 구조와 메뉴별 설정을 관리합니다.</p>
             </div>
             <div class="toolbar">
-                <button class="button" type="button" disabled>미리보기</button>
+                <button class="button"
+                        type="submit"
+                        form="menu-detail-form"
+                        formaction="${pageContext.request.contextPath}/site/${currentSite.siteId}/menu/${selectedMenu.menuId}/preview"
+                        formmethod="post"
+                        formtarget="_blank">미리보기</button>
                 <button class="button primary" type="submit" form="menu-detail-form">변경사항 저장</button>
             </div>
         </div>

@@ -193,6 +193,37 @@ public class SiteMenuService {
             throw new IllegalArgumentException("수정할 메뉴를 찾을 수 없습니다.");
         }
 
+        SiteMenu update = prepareMenuDetails(siteId, menuId, form, existing);
+        int updatedRows = siteMenuMapper.updateMenuDetails(siteId, menuId, update);
+        if (updatedRows != 1) {
+            throw new IllegalStateException("메뉴 상세 설정을 저장하지 못했습니다.");
+        }
+        if (!sameParent(existing.getParentMenuId(), update.getParentMenuId())) {
+            normalizeOrder(siteId, existing.getParentMenuId());
+        }
+    }
+
+    public List<SiteMenu> previewMenuDetails(String siteId, String menuId, SiteMenu form) {
+        List<SiteMenu> menus = getMenus(siteId);
+        SiteMenu existing = menus.stream()
+                .filter(menu -> menuId.equals(menu.getMenuId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("미리 볼 메뉴를 찾을 수 없습니다."));
+        SiteMenu update = prepareMenuDetails(siteId, menuId, form, existing);
+        existing.setMenuName(update.getMenuName());
+        existing.setParentMenuId(update.getParentMenuId());
+        existing.setMenuType(update.getMenuType());
+        existing.setPageId(update.getPageId());
+        existing.setPageTitle(update.getPageTitle());
+        existing.setExternalUrl(update.getExternalUrl());
+        existing.setDisplayPc(update.isDisplayPc());
+        existing.setDisplayMobile(update.isDisplayMobile());
+        existing.setVisible(update.isVisible());
+        existing.setOpenNewWindow(update.isOpenNewWindow());
+        return menus;
+    }
+
+    private SiteMenu prepareMenuDetails(String siteId, String menuId, SiteMenu form, SiteMenu existing) {
         String menuName = trim(form.getMenuName());
         if (menuName.isEmpty() || menuName.length() > 100) {
             throw new IllegalArgumentException("메뉴명은 1자 이상 100자 이하로 입력해 주세요.");
@@ -219,12 +250,14 @@ public class SiteMenuService {
                 : siteMenuMapper.selectMaxDisplayOrder(siteId, parentMenuId) + 1);
 
         if ("PAGE".equals(menuType)) {
-            if (form.getPageId() == null || pageManagementService.findById(siteId, form.getPageId())
-                    .filter(page -> page.getStatus() == PageStatus.PUBLISHED)
-                    .isEmpty()) {
+            var page = form.getPageId() == null ? null : pageManagementService.findById(siteId, form.getPageId())
+                    .filter(item -> item.getStatus() == PageStatus.PUBLISHED)
+                    .orElse(null);
+            if (page == null) {
                 throw new IllegalArgumentException("연결할 발행 페이지를 선택해 주세요.");
             }
             update.setPageId(form.getPageId());
+            update.setPageTitle(page.getTitle());
             update.setExternalUrl("");
         } else if ("URL".equals(menuType)) {
             update.setPageId(null);
@@ -235,14 +268,7 @@ public class SiteMenuService {
             update.setExternalUrl("");
             update.setOpenNewWindow(false);
         }
-
-        int updatedRows = siteMenuMapper.updateMenuDetails(siteId, menuId, update);
-        if (updatedRows != 1) {
-            throw new IllegalStateException("메뉴 상세 설정을 저장하지 못했습니다.");
-        }
-        if (!sameParent(existing.getParentMenuId(), parentMenuId)) {
-            normalizeOrder(siteId, existing.getParentMenuId());
-        }
+        return update;
     }
 
     private void validateParentChange(String siteId, SiteMenu menu, String parentMenuId) {

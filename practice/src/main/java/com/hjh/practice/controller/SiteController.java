@@ -659,6 +659,21 @@ public class SiteController {
         }
     }
 
+    @PostMapping("/site/{siteId}/menu/{menuId}/preview")
+    public String previewMenuDetails(@PathVariable String siteId,
+                                     @PathVariable String menuId,
+                                     @ModelAttribute("menuForm") SiteMenu menuForm,
+                                     Model model) {
+        try {
+            model.addAttribute("currentSite", requireSite(siteId));
+            model.addAttribute("previewMenus", siteMenuService.previewMenuDetails(siteId, menuId, menuForm));
+            model.addAttribute("menuManagementUrl", "/site/" + siteId + "/menu/" + menuId);
+            return "site-menu-preview";
+        } catch (IllegalArgumentException exception) {
+            return renderMenuManagement(siteId, menuId, menuForm, exception.getMessage(), model);
+        }
+    }
+
     @PostMapping("/site/{siteId}/menu/{menuId}/delete")
     public String deleteMenu(@PathVariable String siteId,
                              @PathVariable String menuId, Model model,
